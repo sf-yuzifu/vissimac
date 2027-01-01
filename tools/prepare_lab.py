@@ -29,6 +29,27 @@ env.setdefault('VISSIM_CJK_WEIGHT','regular' if retina else 'medium')
 env.setdefault('VISSIM_HIDE_MNEMONICS','1')
 
 
+def is_zh():
+    forced = os.environ.get('VISSIMAC_LANG', '').strip().lower()
+    if forced:
+        return forced.startswith('zh')
+    try:
+        import plistlib
+        prefs = Path.home() / 'Library/Preferences/.GlobalPreferences.plist'
+        if prefs.is_file():
+            langs = plistlib.loads(prefs.read_bytes()).get('AppleLanguages') or []
+            if langs:
+                return str(langs[0]).lower().startswith('zh')
+    except Exception:
+        pass
+    lc = (os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG') or '').lower()
+    return lc.startswith('zh')
+
+
+def tr_msg(zh, en):
+    return zh if is_zh() else en
+
+
 def check(path, sha):
     digest = hashlib.sha256()
     with path.open('rb') as stream:
@@ -122,7 +143,8 @@ def configure(app):
     update_ui(exe)
     if b'appDomainManagerAssembly' not in original:
         cfg.write_bytes(original.replace(b'<runtime>',b'<runtime>\r\n    <appDomainManagerAssembly value="LiteStart, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"/>\r\n    <appDomainManagerType value="LiteStart"/>',1))
-    for name,value in [('GraphicDriverName','OpenGL 3.0'),('Language1Code','CHI')]:
+    lang_code = 'CHI' if is_zh() else 'ENG'
+    for name,value in [('GraphicDriverName','OpenGL 3.0'),('Language1Code',lang_code)]:
         sp.run([wine,'reg','add',r'HKCU\Software\PTV AG\VISION\VISSIM\250\Properties','/v',name,'/d',value,'/f'],env=env,check=True)
 
 
@@ -137,7 +159,7 @@ def update_ui(exe):
     refresh = not (installed.is_file() and stamp.is_file() and stamp.read_text() == revision)
     if not refresh and display.is_file() and display.read_text() == dpi:
         return
-    print('PHASE:正在配置苹方字体和显示缩放…', flush=True)
+    print('PHASE:' + tr_msg('正在配置苹方字体和显示缩放…', 'Configuring PingFang fonts and display scaling…'), flush=True)
     if refresh:
         install_fonts(source, fonts, installed)
     for key,name,value,kind in [(r'HKCU\Control Panel\Desktop','LogPixels',dpi,'REG_DWORD'),
@@ -150,7 +172,7 @@ def update_ui(exe):
     sp.run([private/'build-x64/server/wineserver','-w'],env=env,check=True,timeout=120)
     stamp.write_text(revision)
     display.write_text(dpi)
-    print('PHASE:正在启动 PTV Vissim 学生版…', flush=True)
+    print('PHASE:' + tr_msg('正在启动 PTV Vissim 学生版…', 'Launching PTV Vissim Student…'), flush=True)
 
 
 def install_fonts(source, fonts, installed):

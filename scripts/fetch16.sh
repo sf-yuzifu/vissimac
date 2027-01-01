@@ -60,11 +60,19 @@ download() {
 }
 if ! download 8; then
     paused && exit 29
-    echo 'PHASE:部分分片下载失败，正在降低并发重试…'
+    if [[ ${VISSIMAC_LANG:-} == zh* || ${VISSIMAC_LANG:-} == ZH* ]]; then
+        echo 'PHASE:部分分片下载失败，正在降低并发重试…'
+    else
+        echo 'PHASE:Some chunks failed, retrying with lower concurrency…'
+    fi
     download 2 || { paused && exit 29; exit 27; }
 fi
 paused && exit 29
-echo 'PHASE:正在合并并校验 PTV 安装包…'
+if [[ ${VISSIMAC_LANG:-} == zh* || ${VISSIMAC_LANG:-} == ZH* ]]; then
+    echo 'PHASE:正在合并并校验 PTV 安装包…'
+else
+    echo 'PHASE:Assembling and verifying PTV installer…'
+fi
 parts=()
 for ((i=0;i<=last;i++)); do
     printf -v part 'chunks/%04d.part' "$i"

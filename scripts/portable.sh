@@ -1,6 +1,18 @@
 #!/bin/bash
 # Sourced by the integrated installer only. Use the macOS system tools until
 # the pinned packages are verified. No global package manager or shell profile.
+vissimac_is_zh() {
+    local lang="${VISSIMAC_LANG:-}"
+    if [ -z "$lang" ]; then
+        lang=$(defaults read -g AppleLanguages 2>/dev/null | awk -F'"' '/"/{print $2; exit}' || true)
+    fi
+    [[ $lang == zh* || $lang == ZH* ]]
+}
+
+tr_msg() {
+    if vissimac_is_zh; then printf '%s' "$1"; else printf '%s' "$2"; fi
+}
+
 portable_paths() {
     export PATH=/usr/bin:/bin:/usr/sbin:/sbin
     unset PYTHONPATH PYTHONHOME WINELOADER WINEDLLPATH WINEARCH WINELOADERNOEXEC WINEPATH
@@ -59,10 +71,10 @@ portable_tools() (
     [ ! -L "$tools" ] && [ ! -L "$cache" ] || exit 22
     mkdir -p "$cache"
     if [ ! -e "$tools" ]; then
-        echo 'PHASE:正在下载并校验 Wine 11.0…'
+        echo "PHASE:$(tr_msg '正在下载并校验 Wine 11.0…' 'Downloading and verifying Wine 11.0…')"
         verified_download wine.tar.xz b50dc50ec7f41d58b115a6b685d4d1315ba3c797bd3aa0f49213f2703cb82388 \
             'https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-macos-x64.tar.xz'
-        echo 'PHASE:正在准备应用专用的 Python 和 7-Zip…'
+        echo "PHASE:$(tr_msg '正在准备应用专用的 Python 和 7-Zip…' 'Preparing private Python and 7-Zip…')"
         verified_download python.tar.gz 608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255 \
             'https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz'
         verified_download 7zip.tar.xz c3278c141c50d4dbd3a6e884a88ef25802f1b64bdbdd49ee1525c180c58cf400 \
@@ -126,9 +138,9 @@ rollback() {
     for item in prefix tools-11.0-1 .ready .runtime .ui-version .display-dpi staged; do
         [[ ! -L $base/.restore/$item ]] || return 22
     done
-    echo 'PHASE:正在恢复修复前的环境…'
+    echo "PHASE:$(tr_msg '正在恢复修复前的环境…' 'Restoring previous environment…')"
     if [[ -f $base/.restore/staged ]]; then
-        failed=$(mktemp -d "$base/未完成修复.XXXXXXXX") || return 26
+        failed=$(mktemp -d "$base/$(tr_msg '未完成修复' 'incomplete-repair').XXXXXXXX") || return 26
         for item in prefix tools-11.0-1 .ready .runtime .ui-version .display-dpi; do
             if [[ -e $base/$item ]]; then mv "$base/$item" "$failed/$item" || return 26; fi
         done
@@ -171,7 +183,7 @@ portable_vc() (
     done
     packages=()
     while read -r id sha url; do
-        echo "PHASE:正在校验 Microsoft Visual C++ ${id}…"
+        echo "PHASE:$(tr_msg "正在校验 Microsoft Visual C++ ${id}…" "Verifying Microsoft Visual C++ ${id}…")"
         verified_download "$id.exe" "$sha" "$url"
         packages+=("$id")
     done < <(vc_packages)

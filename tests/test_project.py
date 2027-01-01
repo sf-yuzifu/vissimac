@@ -100,13 +100,18 @@ osascript() { echo "$2" > "$HOME/dialog"; echo cancel; }
 '''
             script = home/'first-run.sh'
             script.write_text(original.replace('ask() {',stub+'\nask() {').replace('/usr/sbin/softwareupdate','/usr/bin/false'))
-            for rosetta, service, prompt in [('1','40','Apple Rosetta'),('0','40','macOS CodeMeter'),
-                                              ('0','42','签名验证失败'),('0','0','学生版使用资格')]:
-                sp.run(['/bin/bash',script],env=dict(HOME=d,ROSETTA=rosetta,SERVICE=service),check=True,timeout=8)
-                self.assertIn(prompt,(home/'dialog').read_text())
-                (home/'dialog').unlink()
-                self.assertFalse(list(home.rglob('prefix')))
-                self.assertFalse(list(home.rglob('download')))
+            for lang, cases in [
+                ('zh_CN', [('1','40','Apple Rosetta'),('0','40','macOS CodeMeter'),
+                           ('0','42','签名验证失败'),('0','0','学生版使用资格')]),
+                ('en_US', [('1','40','Apple Rosetta'),('0','40','macOS CodeMeter'),
+                           ('0','42','signature verification failed'),('0','0','Student edition eligibility')]),
+            ]:
+                for rosetta, service, prompt in cases:
+                    sp.run(['/bin/bash',script],env=dict(HOME=d,ROSETTA=rosetta,SERVICE=service,VISSIMAC_LANG=lang),check=True,timeout=8)
+                    self.assertIn(prompt,(home/'dialog').read_text())
+                    (home/'dialog').unlink()
+                    self.assertFalse(list(home.rglob('prefix')))
+                    self.assertFalse(list(home.rglob('download')))
 
     def test_resume_complete_ranges_and_reject_corruption(self):
         import hashlib
@@ -217,6 +222,22 @@ osascript() { echo "$2" > "$HOME/dialog"; echo cancel; }
 
     def test_swift(self):
         sp.run(['swiftc', '-typecheck', ROOT/'launcher/Launcher.swift'], check=True)
+
+    def test_bilingual_auto_switch(self):
+        from unittest.mock import patch
+        from tools import prepare_lab as lab
+        with patch.dict(os.environ, {'VISSIMAC_LANG': 'zh_CN'}, clear=False):
+            self.assertTrue(lab.is_zh())
+            self.assertEqual(lab.tr_msg('中文', 'English'), '中文')
+        with patch.dict(os.environ, {'VISSIMAC_LANG': 'en_US'}, clear=False):
+            self.assertFalse(lab.is_zh())
+            self.assertEqual(lab.tr_msg('中文', 'English'), 'English')
+        for lang, expected in [('zh_CN', '中文提示'), ('en_US', 'English text')]:
+            out = sp.check_output(
+                ['/bin/bash', '-eu', '-c', 'source "$1"; tr_msg "中文提示" "English text"', 'test', ROOT/'scripts/portable.sh'],
+                env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'VISSIMAC_LANG': lang}, text=True
+            )
+            self.assertEqual(out, expected)
 
     def test_setup_identity(self):
         scripts = ROOT/'scripts'
