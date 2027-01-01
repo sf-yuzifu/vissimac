@@ -84,6 +84,12 @@ def inspect_app(app):
             ref = tar.extractfile('v0.81/x86_64-windows/'+name).read()
             if (res/'engine/metal/x86_64-windows'/n).read_bytes() != ref:
                 raise ValueError('DXMT binary mismatch: '+n)
+        with tempfile.TemporaryDirectory(dir=ROOT/'private') as tmp:
+            signed = Path(tmp)/'winemetal.so'
+            signed.write_bytes(tar.extractfile('v0.81/x86_64-unix/winemetal.so').read())
+            sp.run(['codesign','--force','--sign','-',signed],check=True)
+            if sha(signed) != sha(res/'engine/metal/x86_64-unix/winemetal.so'):
+                raise ValueError('Re-signed DXMT library mismatch')
     # Compare PE output against the just-built components, not a filename alone.
     core = ROOT/'private/build-x64'
     for n in WINE:
@@ -177,7 +183,7 @@ def sbom(digest, info, files):
         package(key,key,ver,'NOASSERTION',lic,comment='Source attribution; exact compiled subset remains under review.')
         rel(parent,'DEPENDS_ON',key)
     labels = {'wine.tar.xz':('Wine Stable','11.0_1'),'python.tar.gz':('CPython standalone','3.12.16+20261215'),
-              '7zip.tar.xz':('7-Zip','26.07'),'CodeMeter-macOS':('CodeMeter macOS','9.10b'),
+              '7zip.tar.xz':('7-Zip','26.07'),'CodeMeter-macOS':('CodeMeter macOS','NOASSERTION'),
               'dotNetFx40_Full_x86_x64.exe':('.NET Framework','4.0'),
               'ndp48-x86-x64-allos-enu.exe':('.NET Framework','4.8'),
               'Setup_VISSIM_2025.00-16_x64.exe':('PTV Vissim','2025 SP16')}
