@@ -45,6 +45,29 @@ APPLESCRIPT
 }
 die() { ask "$1" '关闭' || :; exit 1; }
 [[ $EUID != 0 && $(uname -m) == arm64 ]] || die '请使用 Apple 芯片 Mac 的普通账户运行。'
+mode=${1:-start}
+if [ -d "$scripts/engine" ]; then
+    echo 'PHASE:正在检查安装目录和系统组件…'
+    [[ ! -L $base && ! -L ${base%/*} ]] || exit 22
+    mkdir -p "$base"
+    for entry in prefix tools-11.0-1 download download/chunks .ready .runtime .install.lock .restore .ui-version .display-dpi; do
+        [[ ! -L $base/$entry ]] || exit 22
+    done
+    [ ! -e "$base/running" ] || exit 75
+    exec 9>>"$base/.install.lock"
+    /usr/bin/lockf -s -t 0 9 || exit 75
+    exe="$WINEPREFIX/drive_c/Program Files/Vissim2025/Exe/Vissim250.exe"
+    rollback || exit 32
+    if [[ $mode == clean ]]; then check_install || exit 23; clean_downloads; exit 0; fi
+    if [[ $mode == diagnose ]]; then
+        arch -x86_64 /usr/bin/true || exit 39
+        /bin/bash "$scripts/native.sh" "$base" check
+        check_tools && check_install || exit 23
+        /bin/bash "$scripts/native.sh" "${exe%/*}" community-check
+        exit 0
+    fi
+    if [[ $mode == repair || ! -f $base/.ready ]]; then install_space; fi
+fi
 if ! arch -x86_64 /usr/bin/true; then
     ask '运行 Windows 组件需要 Apple Rosetta。请先阅读 https://www.apple.com/legal/sla/ 中适用的许可条款。点击「同意并安装」将向 Apple 确认你已阅读并同意 Rosetta 许可，并通过系统软件更新安装。' '同意并安装'
     echo 'PHASE:正在通过 Apple 软件更新安装 Rosetta…'
@@ -53,13 +76,7 @@ if ! arch -x86_64 /usr/bin/true; then
 fi
 test ! -L "$base" && test ! -L "$WINEPREFIX" || die '运行目录不能是符号链接。'
 mkdir -p "$base"
-if [ -d "$scripts/engine" ]; then
-    [ ! -e "$base/running" ] || die '旧版助手可能仍在运行，请先退出。'
-    [ ! -L "$base/.install.lock" ] || exit 22
-    exec 9>>"$base/.install.lock"
-    /usr/bin/lockf -s -t 0 9 || exit 75
-    if [ ! -f "$base/.ready" ] || [ ! -d "$tools" ]; then install_space; fi
-else
+if [ ! -d "$scripts/engine" ]; then
     mkdir "$base/running" 2>/dev/null || die '已有安装或运行任务。若上次异常退出，请先查看 README。'
     trap 'rmdir "$base/running"' EXIT
 fi
@@ -87,32 +104,61 @@ export WINE="$wine" WINESERVER="${wine%/*}/wineserver"
 export PATH="${wine%/*}:$PATH"
 fi
 if [ -d "$scripts/engine" ]; then
-    exe="$WINEPREFIX/drive_c/Program Files/Vissim2025/Exe/Vissim250.exe"
-    if [ ! -f "$base/.ready" ] || [ ! -d "$tools" ]; then
-        ask '请确认你有学生版使用资格，并已阅读和同意 PTV、Wibu 和 Microsoft 的适用条款。将下载 Wine、Python、7-Zip、PTV SP16 与微软组件，在应用专用目录静默安装 .NET 和 VC++。首次安装请预留 12 GB。' '同意并安装'
+    if [[ $mode == repair || ! -f $base/.ready ]]; then
+        ask '请确认你有学生版使用资格，并已阅读和同意 PTV、Wibu 和 Microsoft 的适用条款。将下载 Wine、Python、7-Zip、PTV SP16 与微软组件，在应用专用目录静默安装 .NET 和 VC++。请预留 12 GiB。' '同意并安装'
+        checkpoint
+        mkdir -p "$cache"
+        if [[ -n ${2:-} ]]; then
+            echo 'PHASE:正在校验所选 SP16 安装包…'
+            import_setup "$2"
+        fi
+        if [[ $mode == repair ]]; then
+            trap 'rc=$?; trap - EXIT; rollback || exit 32; exit "$rc"' EXIT
+            begin_repair
+        fi
+    elif ! check_install || [[ ! -d $tools ]]; then
+        exit 23
     fi
+    echo 'PHASE:正在检查专用运行工具…'
     portable_tools
     if [ ! -f "$base/.ready" ]; then
+        checkpoint
         if [ ! -f "$cache/$setup" ] && [ -f "$HOME/Downloads/$setup" ]; then
             echo 'PHASE:正在检查「下载」中的 PTV 安装包…'
             if [ "$(shasum -a 256 < "$HOME/Downloads/$setup" | awk '{print $1}')" = "$expected" ]; then
-                cp "$HOME/Downloads/$setup" "$cache/$setup"
+                import_setup "$HOME/Downloads/$setup"
             fi
         fi
         echo 'PHASE:正在校验或下载 PTV 官方安装包（约 1.4 GB）…'
-        /bin/bash "$scripts/fetch16.sh" "$cache"
+        # Run a snapshot: an in-place application update must not shift bash's file offset.
+        fetch=$(mktemp "$base/fetch.XXXXXXXX")
+        cp "$scripts/fetch16.sh" "$fetch"
+        rc=0; /bin/bash "$fetch" "$cache" || rc=$?
+        rm -f "$fetch"
+        [[ $rc == 0 ]] || exit "$rc"
+        checkpoint
         fx=dotNetFx40_Full_x86_x64.exe
         echo 'PHASE:正在下载并校验 Microsoft .NET 组件…'
         verified_download "$fx" 65e064258f2e418816b304f646ff9e87af101e4c9552ab064bb74d281c38659f "https://download.microsoft.com/download/9/5/A/95A9616B-7A37-4AF6-BC36-D6EA96C8DAAE/$fx"
-        if [ ! -f "$base/.runtime" ]; then
+        if [ ! -f "$base/.runtime" ] || ! check_runtime; then
             echo 'PHASE:正在安装 .NET Framework 4.8…'
             /bin/bash "$scripts/dotnet48.sh" "$cache"
+            checkpoint
             portable_vc
             touch "$base/.runtime"
         fi
+        checkpoint
         echo 'PHASE:正在部署 Wine 兼容组件、中文资源和首页…'
         "$python" -I -B "$scripts/tools/prepare_lab.py"
         touch "$base/.ready"
+        check_install || { rm -f "$base/.ready"; exit 23; }
+        if [[ $mode == repair ]]; then
+            checkpoint
+            backup=$(mktemp -d "$base/修复前备份.XXXXXXXX")
+            mv "$base/.restore" "$backup/environment"
+            trap - EXIT
+        fi
+        echo 'INSTALLED:ok'
     fi
 else
 find_app() {
