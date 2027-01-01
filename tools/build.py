@@ -98,6 +98,11 @@ def verify_dxmt(archive):
 
 
 def bundle_core(resources):
+    if __package__:
+        from .oss_notices import install
+    else:
+        from oss_notices import install
+    install(resources)
     shutil.copyfile(ROOT/'scripts/portable.sh',resources/'portable.sh')
     core = ROOT/'private/build-x64'
     payload = resources/'engine'
@@ -150,7 +155,7 @@ def build(source, output, integrated=False):
             info['LSMinimumSystemVersion'] = '15.0'
             register_network(info)
             bundle_core(resources)
-        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='11')
+        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='12')
         (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
         for name in ['native', 'codemeter', 'fetch16'] + (['install', 'run-wine'] if source else ['first-run', 'dotnet48']):
             script = ROOT / 'scripts' / (name + '.sh')

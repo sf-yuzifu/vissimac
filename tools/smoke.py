@@ -29,7 +29,11 @@ with tempfile.TemporaryDirectory(dir=build) as d:
     expected = {'native.sh', 'first-run.sh', 'dotnet48.sh', 'codemeter.sh', 'fetch16.sh', 'LICENSE', 'Vissim.icns'}
     res = contents/'Resources'
     if (res/'engine').is_dir():
-        expected.update(('engine','tools','localization','compatibility','portable.sh'))
+        expected.update(('engine','tools','localization','compatibility','portable.sh','Notices'))
+        from oss_notices import check
+        check(res/'Notices')
+        if (res/'LICENSE').read_bytes() != (build.parent/'LICENSE').read_bytes():
+            raise SystemExit('LGPL text mismatch')
         from audit_app import audit
         audit(target)
         metal = res/'engine/metal'

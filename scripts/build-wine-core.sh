@@ -29,6 +29,13 @@ for part in ntdll-rosetta-dr-watchpoint user32-setgestureconfig user32-mnemonics
         patch -d "$src" -p1 -f -i "$file"
     fi
 done
+# LGPL 2.1 §2(a): keep a dated notice in every changed source file. Append
+# after patching so line numbers and reverse checks stay stable on rebuilds.
+notice='/* Modified by Vissim for Mac contributors on 2027-01-01. See licenses/NOTICE.txt. */'
+for file in "$src"/dlls/{ntdll/unix/signal_x86_64.c,user32/{input,text}.c,gdiplus/{font,graphics}.c,win32u/{font,freetype}.c,winemac.drv/{macdrv.h,window.c,opengl.c,cocoa_app.m,cocoa_main.m}}; do
+    test -f "$file"
+    grep -Fqx "$notice" "$file" || printf '\n%s\n' "$notice" >> "$file"
+done
 mkdir -p "$build"
 cd "$build"
 if [ ! -f Makefile ]; then

@@ -1,0 +1,46 @@
+Vissim for Mac | Unofficial compatibility tools | Integrated private build
+No vendor endorsement or right to a vendor license is implied. Do not publish
+this test image. The following notices cover open-source components. No
+project license extends to third-party software, product names or translations.
+
+Project compatibility code: LGPL-2.1-or-later. See ../LICENSE for the complete
+LGPL 2.1 text (also used as COPYING.LIB by Wine and DXMT). No warranty.
+Recipients retain their rights under the applicable licenses, including
+modification and reverse engineering for debugging those modifications under
+the LGPL. Do not apply vendor restrictions to these open-source components.
+
+Wine 11.0 (wine-mirror/wine, wine-11.0) | Wine.txt, Wine-Authors.txt,
+Wine-Legacy.txt. Modified by Vissim for Mac contributors, 2027-01-01:
+  dlls/ntdll/unix/signal_x86_64.c: Rosetta watchpoints
+  dlls/user32/input.c, text.c: gestures and menu mnemonics
+  dlls/gdiplus/font.c, graphics.c: CJK text and font fallback
+  dlls/win32u/font.c, freetype.c: font selection and private FreeType
+  dlls/winemac.drv/macdrv.h, window.c, opengl.c, cocoa_app.m, cocoa_main.m:
+    Metal client surfaces, Dock identity and keyboard commands
+  compatibility/metal/metal-view.c: additional linked surface bridge
+The named editor loader is a byte-identical copy of the signed Wine loader.
+Wine NLS data: see tools/make_unicode in the Wine sources. Includes data
+derived from Unicode 17 and CLDR 48 (Unicode.txt, CLDR.txt); historical
+tables and additional mapping sources remain under provenance review.
+
+DXMT v0.81 by Feifan He for CodeWeavers: DXMT.txt and DXMT-Legacy.txt.
+Selected upstream x86_64 libraries; winemetal.so re-signed locally, d3d11.dll
+also copied as dxmt11.dll. The separate depth adapter is project code.
+DXVK-derived utility code: DXVK.txt. Microsoft DXBCParser: Microsoft-MIT.txt.
+The upstream build specifies LLVM 15.0.7 (LLVM.txt, Apache-2.0 WITH
+LLVM-exception and included notices). Its SHA-256 implementation in
+src/airconv/sha256.hpp credits Brad Conte and Florian Ziesche.
+Build references: MinGW.txt (DirectX headers), MinGW-runtime.txt (v12.0.0
+reference only; exact upstream GCC runtime version remains unconfirmed),
+NVAPI-headers.txt (build inputs only; no NVAPI library shipped here).
+Inclusion of a notice does not imply inclusion of every related library.
+
+innoextract: LordAro fork of dscharrer/innoextract at
+e8960a05eef5ea218bf05a1e23adc3f688c3d5b5, zlib license (innoextract.txt).
+Statically linked Boost 1.93.0 (Boost.txt). System libraries are supplied by
+macOS. Separately downloaded programs remain subject to their own terms.
+
+Source review materials: see docs/oss-build.md, tools/oss_sources.py and
+scripts/build-wine-core.sh in the matching private project revision. Binary
+publication requires verified corresponding source and rebuild instructions
+available alongside the release. This notice alone does not supply source.

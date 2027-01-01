@@ -8,8 +8,12 @@ mkdir -p private
 stage=$(mktemp -d "$PWD/private/extractor.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 commit=e8960a05eef5ea218bf05a1e23adc3f688c3d5b5
-curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
-    "https://codeload.github.com/LordAro/innoextract/tar.gz/$commit" -o "$stage/source.tar.gz"
+if [ -f private/inno.tar.gz ]; then
+    cp private/inno.tar.gz "$stage/source.tar.gz"
+else
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+        "https://codeload.github.com/LordAro/innoextract/tar.gz/$commit" -o "$stage/source.tar.gz"
+fi
 test "$(shasum -a 256 < "$stage/source.tar.gz" | awk '{print $1}')" = 7d3a3b59a3aa086bd5aad0b3a2f46992ebb976efcb7ac8192eafbff915dd3b1c
 tar -xzf "$stage/source.tar.gz" -C "$stage"
 # Host Homebrew bottles can contain objects built for a newer macOS than
