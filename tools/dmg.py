@@ -6,7 +6,7 @@ from ds_store import DSStore
 from mac_alias import Alias, Bookmark
 lab=Path(__file__).resolve().parents[1]/'packaging'
 stage=dist=lab.parent/'build'
-name='PTV Vissim 2025'
+name='VissiMac'
 def run(*args):sp.run(args,check=True)
 def sha(p):return sp.check_output(['shasum','-a','256',p]).decode().split()[0]
 @contextmanager
@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(dir=stage) as td:
     run('swift',lab/'InstallerArt.swift',lab/'Interchange.jpg',t/'1.tiff',t/'2.tiff');run('tiffutil','-cathidpicheck',t/'1.tiff',t/'2.tiff','-out',t/'bg.tiff')
     rw=t/'rw.dmg';result=t/(name+'.dmg')
     shutil.copyfile(t/'bg.tiff',folder/'.background.tiff')
-    shutil.copyfile(app/'Contents/Resources/Vissim.icns',folder/'.VolumeIcon.icns')
+    shutil.copyfile(app/'Contents/Resources/VissiMac.icns',folder/'.VolumeIcon.icns')
     run('hdiutil','create','-srcfolder',folder,'-volname',name,'-fs','HFS+','-format','UDRW',rw)
     with mounted(rw) as v:decorate(v)
     run('hdiutil','convert',rw,'-format','UDZO','-o',result);run('hdiutil','verify',result)

@@ -273,7 +273,7 @@ public sealed class LiteStart : AppDomainManager {
             using(var version=new Font("Microsoft YaHei",21,FontStyle.Regular,GraphicsUnit.Pixel))
             using(var center=new StringFormat {Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}) {
                 g.FillRectangle(accent,-22,-59,44,4);
-                g.DrawString("PTV Vissim 2025",title,ink,0,-7,center);
+                g.DrawString("VissiMac",title,ink,0,-7,center);
                 g.DrawString(english ? "Training version    /    SP 16" : "学生版    /    SP 16",version,ink,0,50,center);
             }
         }

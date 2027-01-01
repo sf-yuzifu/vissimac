@@ -35,7 +35,7 @@ def audit(app):
     if info['LSMinimumSystemVersion'] != '15.0' or not engine.is_dir():
         raise ValueError('Expected the integrated macOS 15 build')
     loader = engine/'build-x64/loader/wine'
-    named = loader.with_name('PTV Vissim 2025')
+    named = loader.with_name('VissiMac')
     if named.read_bytes() != loader.read_bytes() or info.get('CFBundleDisplayName') != named.name:
         raise ValueError('Incorrect Dock name or unexpected loader')
     native = [contents/'MacOS/VissimLauncher', engine/'innoextract',named,

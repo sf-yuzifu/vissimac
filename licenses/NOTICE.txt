@@ -1,4 +1,4 @@
-Vissim for Mac | Unofficial compatibility tools | Integrated private build
+vissimac | Unofficial compatibility tools | Integrated private build
 No vendor endorsement or right to a vendor license is implied. Do not publish
 this test image. The following notices cover open-source components. No
 project license extends to third-party software, product names or translations.
@@ -10,7 +10,7 @@ modification and reverse engineering for debugging those modifications under
 the LGPL. Do not apply vendor restrictions to these open-source components.
 
 Wine 11.0 (wine-mirror/wine, wine-11.0) | Wine.txt, Wine-Authors.txt,
-Wine-Legacy.txt. Modified by Vissim for Mac contributors, 2027-01-01:
+Wine-Legacy.txt. Modified by vissimac contributors, 2027-01-01:
   dlls/ntdll/unix/signal_x86_64.c: Rosetta watchpoints
   dlls/user32/input.c, text.c: gestures and menu mnemonics
   dlls/gdiplus/font.c, graphics.c: CJK text and font fallback

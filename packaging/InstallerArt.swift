@@ -19,7 +19,7 @@ for scale in 1...2 {
         let t=NSAttributedString(string:text,attributes:[.font:font,.foregroundColor:ink(color),.kern:tracking])
         t.draw(at:NSPoint(x:round(360-t.size().width/2),y:460-top-t.size().height))
     }
-    line("PTV Vissim 2025",28,.systemFont(ofSize:30,weight:.semibold),0x251e40,-0.7)
+    line("VissiMac",28,.systemFont(ofSize:30,weight:.semibold),0x251e40,-0.7)
     line("将应用拖到「应用程序」文件夹",73,.systemFont(ofSize:15,weight:.regular),0x605b73,0.3)
     let arrow=NSBezierPath();arrow.lineCapStyle = .round;arrow.lineJoinStyle = .round;arrow.lineWidth=5
     arrow.move(to:.init(x:329,y:282));arrow.line(to:.init(x:391,y:282))

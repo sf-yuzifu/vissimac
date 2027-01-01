@@ -49,12 +49,12 @@ func choose(_ title:String,_ message:String,_ buttons:[String]) -> Int {
 func exportReport(_ code:Int32, _ stage:String) {
     // Construct a report from fixed fields only. Never copy the raw log or environment.
     let os = ProcessInfo.processInfo.operatingSystemVersion
-    var text = "Vissim Mac Community · SP16\nmacOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)\nexit=\(code)\nstage=\(stage)\n"
+    var text = "VissiMac · SP16\nmacOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)\nexit=\(code)\nstage=\(stage)\n"
     for item in [".ready",".runtime",".restore","tools-11.0-1","prefix/system.reg","download/chunks"] {
         text += "\(item)=\(exists(item))\n"
     }
     let panel = NSSavePanel()
-    panel.nameFieldStringValue = "Vissim-诊断.txt"
+    panel.nameFieldStringValue = "VissiMac-诊断.txt"
     panel.message = "仅包含系统版本、阶段、退出码和组件存在状态。不包含日志正文、路径、账号或许可内容。"
     if panel.runModal() == .OK, let dest = panel.url {
         do { try text.write(to:dest,atomically:true,encoding:.utf8) } catch { alert("无法保存诊断",error.localizedDescription) }
@@ -63,7 +63,7 @@ func exportReport(_ code:Int32, _ stage:String) {
 func editor() -> NSRunningApplication? {
     let root = bundle.bundlePath + "/Contents/Resources/engine/"
     return NSWorkspace.shared.runningApplications.first {
-        $0.executableURL?.path.hasPrefix(root) == true && $0.activationPolicy == .regular && !$0.isTerminated && $0.localizedName == "PTV Vissim 2025"
+        $0.executableURL?.path.hasPrefix(root) == true && $0.activationPolicy == .regular && !$0.isTerminated && $0.localizedName == "VissiMac"
     }
 }
 
@@ -175,7 +175,7 @@ func alert(_ title: String, _ message: String) {
     a.runModal()
 }
 if bundle.bundlePath.hasPrefix("/Volumes/") || bundle.bundlePath.contains("/AppTranslocation/") {
-    alert("请先复制应用", "将 PTV Vissim 2025 拖入应用程序后再打开。已有同名应用时请勿覆盖。")
+    alert("请先复制应用", "将 VissiMac 拖入应用程序后再打开。已有同名应用时请勿覆盖。")
     exit(0)
 }
 var mode = "start"
@@ -208,7 +208,7 @@ if integrated {
     }
     if (mode == "start" && fresh) || mode == "repair" {
         let resume = exists("download") || exists("prefix")
-        switch choose(resume ? "继续安装 PTV Vissim 2025" : "安装 PTV Vissim 2025", "需要 12 GiB 可用空间。自动安装会优先复用已校验的组件和下载分片。也可选择官方 2025 SP16 安装包（约 1.4 GB）。其他缺失组件仍需联网。\n\n以后按住 ⌥ 打开应用可检查、修复或清理缓存。",[resume ? "继续安装" : "自动安装","选择本地安装包…","取消"]) {
+        switch choose(resume ? "继续安装 VissiMac" : "安装 VissiMac", "需要 12 GiB 可用空间。自动安装会优先复用已校验的组件和下载分片。也可选择官方 2025 SP16 安装包（约 1.4 GB）。其他缺失组件仍需联网。\n\n以后按住 ⌥ 打开应用可检查、修复或清理缓存。",[resume ? "继续安装" : "自动安装","选择本地安装包…","取消"]) {
         case 0: break
         case 1:
             let panel = NSOpenPanel()
@@ -261,7 +261,7 @@ do {
     }
     environment.removeValue(forKey:"VISSIM_OPEN_NETWORK")
     process.environment = environment
-    window.title = "PTV Vissim 2025"
+    window.title = "VissiMac"
     status.frame = NSRect(x:24,y:123,width:482,height:50)
     status.font = .systemFont(ofSize:16,weight:.semibold)
     detail.frame = NSRect(x:24,y:72,width:482,height:22)

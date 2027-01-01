@@ -34,7 +34,7 @@ ask() {
     reply=$(osascript - "$1" "$2" <<'APPLESCRIPT'
 on run argv
     try
-        display dialog (item 1 of argv) with title "Vissim for Mac" buttons {"取消", item 2 of argv} default button 2 cancel button 1
+        display dialog (item 1 of argv) with title "VissiMac" buttons {"取消", item 2 of argv} default button 2 cancel button 1
     on error number -128
         return "cancel"
     end try

@@ -188,8 +188,8 @@ def enable_metal(exe):
             staged.replace(target)
     env['WINEDLLPATH'] = str(overlay)+os.pathsep+env['WINEDLLPATH']
     env['WINEDLLOVERRIDES'] += ';d3d11=n;dxmt11,dxgi,winemetal,d3d10core=b'
-    env.update(VISSIM_CLIP_SURFACES='1',VISSIM_APP_NAME='PTV Vissim 2025',
-               VISSIM_DOCK_ICON=str(root/'Vissim.icns'))
+    env.update(VISSIM_CLIP_SURFACES='1',VISSIM_APP_NAME='VissiMac',
+               VISSIM_DOCK_ICON=str(root/'VissiMac.icns'))
     sp.run([wine,'reg','add',r'HKCU\Software\PTV AG\VISION\VISSIM\250\Properties',
             '/v','GraphicDriverName','/d','DirectX 11','/f'],env=env,check=True,timeout=45)
 
@@ -249,7 +249,7 @@ if __name__ == '__main__':
         args = [wine,'Vissim250.exe']
         editor_env = env
         if bundled:
-            args[0] = wine.with_name('PTV Vissim 2025')
+            args[0] = wine.with_name('VissiMac')
             # Keep this process name through ntdll's normal loader re-exec.
             editor_env = dict(env, WINELOADERNOEXEC='1')
         if bundled and os.environ.get('VISSIM_OPEN_NETWORK'):

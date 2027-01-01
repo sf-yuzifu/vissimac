@@ -9,7 +9,7 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = 'PTV Vissim 2025.app'
+NAME = 'VissiMac.app'
 RUNTIME = '2444edef83bc5c1ab76d8ec72229931f46e7e1b88830ef94ae49f9351b1c29e0'
 
 
@@ -28,18 +28,18 @@ def digest(file):
 def independent(contents):
     resources = contents / 'Resources'
     resources.mkdir()
-    info = dict(CFBundleIdentifier='local.vissim2025.student.community',
+    info = dict(CFBundleIdentifier='local.vissimac.community',
                 CFBundleName=NAME[:-4], CFBundleDisplayName=NAME[:-4], CFBundlePackageType='APPL',
-                CFBundleIconFile='Vissim.icns', LSMinimumSystemVersion='14.0',
+                CFBundleIconFile='VissiMac.icns', LSMinimumSystemVersion='14.0',
                 NSHighResolutionCapable=True)
-    icons = contents.parent.parent / 'Vissim.iconset'
+    icons = contents.parent.parent / 'VissiMac.iconset'
     icons.mkdir()
     square = icons.parent / 'square.png'
     run('swift',ROOT/'packaging/AppIcon.swift',square)
     for size in (16, 32, 128, 256, 512):
         for scale, suffix in ((1, ''), (2, '@2x')):
             run('sips', '-Z', str(size * scale), square, '--out', icons / f'icon_{size}x{size}{suffix}.png')
-    run('iconutil', '-c', 'icns', icons, '-o', resources / 'Vissim.icns')
+    run('iconutil', '-c', 'icns', icons, '-o', resources / 'VissiMac.icns')
     shutil.copyfile(ROOT / 'LICENSE', resources / 'LICENSE')
     return info
 
@@ -134,7 +134,7 @@ def bundle_core(resources, enhanced=False):
 
 
 def register_network(info):
-    kind = 'local.vissim2025.student.network'
+    kind = 'local.vissimac.network'
     info['UTImportedTypeDeclarations'] = [dict(UTTypeIdentifier=kind,
         UTTypeDescription='PTV Vissim Network', UTTypeConformsTo=['public.xml'],
         UTTypeTagSpecification={'public.filename-extension':['inpx']})]

@@ -18,11 +18,11 @@ else:
     from oss_notices import ROOT, check, notices
     from oss_sources import SOURCES, sha
 
-APP = 'PTV Vissim 2025.app'
-IMAGE = ROOT/'build/PTV Vissim 2025.dmg'
+APP = 'VissiMac.app'
+IMAGE = ROOT/'build/VissiMac.dmg'
 NLS = 'bcf57469549d3862f965683e0de4ecacc2a3b9701bb5b8124a685f835d26c985'
 DXMT = '476e59eccd974c3dc74510ea8a9d8d923684414ff1a67c3c76d919cc05eccbe3'
-WINE = ['loader/wine', 'loader/PTV Vissim 2025', 'loader/wine.inf', 'server/wineserver',
+WINE = ['loader/wine', 'loader/VissiMac', 'loader/wine.inf', 'server/wineserver',
         'dlls/ntdll/ntdll.so', 'dlls/win32u/win32u.so'] + [
         f'dlls/{m}/x86_64-windows/{m}.dll' for m in ('ntdll','apisetschema','user32','gdiplus','win32u')]
 PE = ['d3d10core.dll','dxgi.dll','d3d11.dll','dxmt11.dll','winemetal.dll']
@@ -66,7 +66,7 @@ def inspect_app(app):
     for n, src in sources.items():
         if sha(res/n) != sha(src):
             raise ValueError('Source mismatch: '+n)
-    allowed = set(sources) | {'Vissim.icns','engine/innoextract','engine/metal/d3d11.dll',
+    allowed = set(sources) | {'VissiMac.icns','engine/innoextract','engine/metal/d3d11.dll',
         'engine/metal/x86_64-unix/winemetal.so','engine/metal/x86_64-unix/winemac.so',
         'engine/metal/x86_64-windows/winemac.drv','Notices/SHA256SUMS.txt'}
     allowed.update('Notices/'+n for n in notices())
@@ -128,7 +128,7 @@ def inspect_image():
                 if f.is_symlink() or not f.is_file():
                     raise ValueError('Unexpected volume entry: '+n)
                 inventory[n] = sha(f)
-            if inventory['.VolumeIcon.icns'] != files['Contents/Resources/Vissim.icns']:
+            if inventory['.VolumeIcon.icns'] != files['Contents/Resources/VissiMac.icns']:
                 raise ValueError('Volume icon mismatch')
             # SPDX 2.3 mandates SHA-1 for file and package verification codes.
             # Integrity checks above always use SHA-256.
@@ -159,9 +159,9 @@ def downloads():
 def sbom(digest, info, files):
     version = info['CFBundleShortVersionString']+'-'+info['CFBundleVersion']
     doc = dict(spdxVersion='SPDX-2.3',dataLicense='CC0-1.0',SPDXID='SPDXRef-DOCUMENT',
-               name='Vissim-Mac-private-'+version,documentNamespace='https://github.com/sf-yuzifu/vissim-mac/spdx/'+str(uuid.uuid4()),
+               name='vissimac-private-'+version,documentNamespace='https://github.com/sf-yuzifu/vissimac/spdx/'+str(uuid.uuid4()),
                creationInfo=dict(created=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-                                 creators=['Tool: vissim-mac-oss-audit']),packages=[],relationships=[],files=[])
+                                 creators=['Tool: vissimac-oss-audit']),packages=[],relationships=[],files=[])
     def rel(a, kind, b):
         doc['relationships'].append(dict(spdxElementId='SPDXRef-'+a, relationshipType=kind,relatedSpdxElement='SPDXRef-'+b))
     def package(key,name,version,url,license='NOASSERTION',checksum=None,comment=''):

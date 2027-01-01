@@ -14,6 +14,7 @@ jobs:
       - name: Build from checkout without an installed wrapper
         run: |
           test "$(uname -m)" = arm64
+          test ! -e '/Applications/VissiMac.app'
           test ! -e '/Applications/PTV Vissim 2025.app'
           test ! -e '/Applications/CodeMeter.app'
           make app
