@@ -109,7 +109,15 @@ if __name__ == '__main__':
         exe = drive/'Program Files/Vissim2025/Exe'
         check(exe/'VISSIM250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
         sp.run(['bash',root/('native.sh' if bundled else 'scripts/native.sh'),exe,'community-check'],check=True)
-        sp.run([wine,'VISSIM250.exe'],cwd=exe,env=env,check=True)
+        args = [wine,'VISSIM250.exe']
+        if bundled and os.environ.get('VISSIM_OPEN_NETWORK'):
+            network = Path(os.environ['VISSIM_OPEN_NETWORK']).resolve(strict=True)
+            work = (prefix/'dosdevices/h:').resolve(strict=True)
+            relative = network.relative_to(work)
+            if network.suffix.lower() != '.inpx' or not network.is_file() or '\\' in str(relative):
+                raise SystemExit('Expected a network on H:')
+            args.append('H:\\'+str(relative).replace('/','\\'))
+        sp.run(args,cwd=exe,env=env,check=True)
     elif len(sys.argv)==1:
         prepare()
     else:

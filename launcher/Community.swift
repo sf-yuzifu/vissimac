@@ -3,7 +3,8 @@ import AppKit
 let fm = FileManager.default
 let bundle = Bundle.main
 let integrated = fm.fileExists(atPath: bundle.resourceURL!.appendingPathComponent("engine").path)
-let base = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Vissim Mac Community" + (integrated ? "/Integrated" : ""))
+let home = fm.homeDirectoryForCurrentUser
+let base = home.appendingPathComponent("Library/Application Support/Vissim Mac Community" + (integrated ? "/Integrated" : ""))
 let probe = CommandLine.arguments.dropFirst().first == "--preflight"
 let process = Process()
 process.executableURL = URL(fileURLWithPath: "/bin/bash")
@@ -40,7 +41,16 @@ do {
     process.standardInput = FileHandle.nullDevice
     process.currentDirectoryURL = base
     var environment = ProcessInfo.processInfo.environment
-    environment["HOME"] = fm.homeDirectoryForCurrentUser.path
+    environment["HOME"] = home.path
+    environment.removeValue(forKey:"VISSIM_OPEN_NETWORK")
+    if integrated, let path = CommandLine.arguments.dropFirst().first, path.hasPrefix("/") {
+        let network = URL(fileURLWithPath:path).resolvingSymlinksInPath()
+        let work = home.appendingPathComponent("PTV Vissim 2025 作业").resolvingSymlinksInPath()
+        guard network.path.hasPrefix(work.path + "/"), network.pathExtension.lowercased() == "inpx", fm.isReadableFile(atPath:network.path) else {
+            throw CocoaError(.fileReadInvalidFileName)
+        }
+        environment["VISSIM_OPEN_NETWORK"] = network.path
+    }
     process.environment = environment
     window.title = "PTV Vissim 2025"
     status.frame = NSRect(x:24,y:58,width:450,height:46)
