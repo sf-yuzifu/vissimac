@@ -10,6 +10,8 @@ Unofficial compatibility tools for **PTV Vissim 2025 SP16 Student** on Apple Sil
 
 **Integrated test DMG (`make integrated`):** targets Apple Silicon and macOS 15.0+ (DXMT 0.81), with default case-insensitive APFS recommended. Copy the app to its own local directory and open it. Allow 12 GiB and internet access. The assistant downloads verified private copies of Wine, Python and 7-Zip and installs Microsoft runtimes after consent. No Terminal, Homebrew, Winetricks or manual Wine setup is needed. Rosetta and CodeMeter require system approval if missing. Student license import requires separate confirmation. Keep any existing same-named Metal app intact. See the [installation audit](docs/install-audit.md).
 
+On first launch, use automatic installation or select the official SP16 setup. To check the environment, rebuild it with a backup, remove cached installers or export a diagnostic summary, quit Vissim and hold **Option** while opening the integrated app. See [recovery instructions (Chinese)](docs/recovery.md).
+
 ### Legacy source entry
 
 The source ZIP contains no built app. See [build notes](docs/build.md). The following prerequisites apply to `Start.command` and the basic `make app` build.

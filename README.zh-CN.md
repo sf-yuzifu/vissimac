@@ -12,6 +12,8 @@
 
 **集成测试镜像（`make integrated`）**：将 `PTV Vissim 2025.app` 从镜像拖到本地独立文件夹，双击打开。首次运行需联网并预留 12 GB。确认条款后，助手会下载并校验 Wine、Python、7-Zip 和微软运行库，存放在 `~/Library/Application Support/Vissim Mac Community/Integrated`。无需终端、Homebrew、Winetricks 或手动配置 Wine。缺少 Rosetta 或 CodeMeter 时请按提示批准系统安装；学生许可导入另行确认。仅有本地签名，请勿覆盖已有同名 Metal 版。
 
+首次打开可选「自动安装」或「选择本地安装包」。以后请退出 Vissim，按住 **⌥ Option** 打开 App，进入「安装与维护」。详见[安装、断点续传与故障恢复](docs/recovery.md)。
+
 ### 源码入口（旧的实验流程）
 
 GitHub 源码 ZIP 不含集成应用。开发者可[从源码构建 App 和 DMG](docs/build.md)。直接运行源码中的 `Start.command` 或使用 `make app` 生成的基础版，仍有以下依赖：
