@@ -165,6 +165,29 @@ def install_fonts(source, fonts, installed):
         (stage/'LiteStart.dll').replace(installed)
 
 
+def enable_metal(exe):
+    overlay = private/'metal'
+    pe = overlay/'x86_64-windows'
+    system = drive/'windows/system32'
+    # Wine resolves builtin modules from the first matching WINEDLLPATH.
+    # Keep the downloaded Wine tree and its original DXGI untouched.
+    with tempfile.TemporaryDirectory(dir=drive) as temp:
+        for src, target in [(overlay/'d3d11.dll',exe/'d3d11.dll'),
+                            (pe/'dxmt11.dll',system/'dxmt11.dll'),
+                            (pe/'winemetal.dll',system/'winemetal.dll')]:
+            if target.is_file() and filecmp.cmp(src,target,shallow=False):
+                continue
+            staged = Path(temp)/target.name
+            shutil.copyfile(src,staged)
+            staged.replace(target)
+    env['WINEDLLPATH'] = str(overlay)+os.pathsep+env['WINEDLLPATH']
+    env['WINEDLLOVERRIDES'] += ';d3d11=n;dxmt11,dxgi,winemetal,d3d10core=b'
+    env.update(VISSIM_CLIP_SURFACES='1',VISSIM_APP_NAME='PTV Vissim 2025',
+               VISSIM_DOCK_ICON=str(root/'Vissim.icns'))
+    sp.run([wine,'reg','add',r'HKCU\Software\PTV AG\VISION\VISSIM\250\Properties',
+            '/v','GraphicDriverName','/d','DirectX 11','/f'],env=env,check=True,timeout=45)
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--launch']:
         exe = drive/'Program Files/Vissim2025/Exe'
@@ -173,6 +196,7 @@ if __name__ == '__main__':
         if bundled:
             sync_inf()
             update_ui(exe)
+            enable_metal(exe)
         args = [wine,'VISSIM250.exe']
         if bundled and os.environ.get('VISSIM_OPEN_NETWORK'):
             network = Path(os.environ['VISSIM_OPEN_NETWORK']).resolve(strict=True)
