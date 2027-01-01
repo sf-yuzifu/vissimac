@@ -150,7 +150,7 @@ def build(source, output, integrated=False):
             info['LSMinimumSystemVersion'] = '15.0'
             register_network(info)
             bundle_core(resources)
-        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='9')
+        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='10')
         (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
         for name in ['native', 'codemeter', 'fetch16'] + (['install', 'run-wine'] if source else ['first-run', 'dotnet48']):
             script = ROOT / 'scripts' / (name + '.sh')
