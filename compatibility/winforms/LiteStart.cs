@@ -128,6 +128,8 @@ public sealed class LiteStart : AppDomainManager {
         };
         timer.Start();
     }
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool IsWindowEnabled(IntPtr window);
     static void Position(Form f) {
         string value=Environment.GetEnvironmentVariable("VISSIM_TARGET_CENTER");
         if (String.IsNullOrEmpty(value)) return;
@@ -135,6 +137,9 @@ public sealed class LiteStart : AppDomainManager {
         if(xy.Length!=2 || !Int32.TryParse(xy[0],out x) || !Int32.TryParse(xy[1],out y)) return;
         var delay=new System.Windows.Forms.Timer(); delay.Interval=1300;
         delay.Tick+=delegate {
+            // SP16 resumes restoring the saved bounds after its modal prompt.
+            // WinForms Enabled alone misses windows disabled by a native dialog.
+            if(!f.IsDisposed && f.IsHandleCreated && !IsWindowEnabled(f.Handle)) return;
             delay.Stop();delay.Dispose();
             try {
                 if(f.IsDisposed || !f.Visible || f.WindowState==FormWindowState.Minimized) return;
