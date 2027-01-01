@@ -21,6 +21,10 @@ roots() {
 }
 if [ -f "$WINEPREFIX/system.reg" ] && ready; then roots; exit 0; fi
 mkdir -p "$cache"
+if [ -f "$(dirname "$0")/portable.sh" ] && [ -d "$(dirname "$0")/engine" ]; then
+    source "$(dirname "$0")/portable.sh"
+    verified_download "$file" "$sha" "$url"
+fi
 if [ ! -f "$cache/$file" ]; then
     tmp=$(mktemp "$cache/dotnet.XXXXXXXX")
     trap 'rm -f "$tmp"' EXIT

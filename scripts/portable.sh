@@ -14,12 +14,18 @@ portable_paths() {
     export VISSIM_7ZIP="$tools/7zip/7zz"
 }
 
+install_space() {
+    local free
+    free=$(df -Pk "$base" | awk 'END {print $4}') || return 26
+    [[ $free =~ ^[0-9]+$ ]] && (( free >= 12*1024*1024 )) || return 26
+}
+
 verified_download() {
     local name=$1 sha=$2 url=$3 file="$cache/$1" tmp
     [ ! -L "$file" ] || return 21
     if [ -f "$file" ] && [ "$(shasum -a 256 < "$file" | awk '{print $1}')" = "$sha" ]; then return 0; fi
     tmp=$(mktemp "$cache/part.XXXXXXXX") || return 27
-    if ! curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 25 --max-time 1200 --retry 3 -o "$tmp" "$url"; then
+    if ! curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 25 --max-time 1200 --retry 3 --retry-all-errors -o "$tmp" "$url"; then
         rm -f "$tmp"; echo "Download failed: $name" >&2; return 27
     fi
     if [ "$(shasum -a 256 < "$tmp" | awk '{print $1}')" != "$sha" ]; then

@@ -15,13 +15,13 @@ if [ "${2:-}" = part ]; then
     a=$((n*chunk)); b=$((a+chunk-1)); if [ "$b" -ge "$size" ]; then b=$((size-1)); fi
     f=$(printf '%04d' "$n")
     len=$((b-a+1))
-    if [ -f "$f.part" ] && [ "$(stat -f %z "$f.part")" = "$len" ]; then exit 0; fi
+    if [ -f "$f.part" ] && [ "$(stat -f %z "$f.part")" = "$len" ]; then echo "$len"; exit 0; fi
     for delay in 0 3 10; do
         sleep "$delay"
         if curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 300 --speed-limit 2048 --speed-time 40 \
             --max-filesize "$len" --range "$a-$b" -D "$f.headers" -o "$f.tmp" "$url" && \
             grep -Eiq "^Content-Range: bytes $a-$b/$size[[:space:]]*$" "$f.headers" && [ "$(stat -f %z "$f.tmp")" = "$len" ]; then
-            mv "$f.tmp" "$f.part"; rm -f "$f.headers"; exit 0
+            mv "$f.tmp" "$f.part"; rm -f "$f.headers"; echo "$len"; exit 0
         fi
     done
     exit 255
@@ -29,7 +29,12 @@ fi
 valid() { [ -f "$1" ] && [ "$(shasum -a 256 < "$1" | awk '{print $1}')" = "$sha" ]; }
 if valid "$name"; then exit 0; fi
 mkdir -p chunks
-seq 0 $(((size-1)/chunk)) | xargs -n 1 -P 8 /bin/bash "$script" "$PWD/chunks" part || exit 27
+seq 0 $(((size-1)/chunk)) | xargs -n 1 -P 8 /bin/bash "$script" "$PWD/chunks" part |
+    while read -r bytes; do
+        done_bytes=$((${done_bytes:-0}+bytes))
+        echo "PROGRESS:$done_bytes/$size"
+    done || exit 27
+echo 'PHASE:正在合并并校验 PTV 安装包…'
 cat chunks/????.part > "$name.tmp"
 if ! valid "$name.tmp"; then rm -f "$name.tmp" chunks/????.part; exit 28; fi
 mv "$name.tmp" "$name"

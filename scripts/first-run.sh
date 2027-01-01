@@ -51,8 +51,16 @@ if ! arch -x86_64 /usr/bin/true; then
 fi
 test ! -L "$base" && test ! -L "$WINEPREFIX" || die '运行目录不能是符号链接。'
 mkdir -p "$base"
-mkdir "$base/running" 2>/dev/null || die '已有安装或运行任务。若上次异常退出，请先查看 README。'
-trap 'rmdir "$base/running"' EXIT
+if [ -d "$scripts/engine" ]; then
+    [ ! -e "$base/running" ] || die '旧版助手可能仍在运行，请先退出。'
+    [ ! -L "$base/.install.lock" ] || exit 22
+    exec 9>>"$base/.install.lock"
+    /usr/bin/lockf -s -t 0 9 || exit 75
+    if [ ! -f "$base/.ready" ] || [ ! -d "$tools" ]; then install_space; fi
+else
+    mkdir "$base/running" 2>/dev/null || die '已有安装或运行任务。若上次异常退出，请先查看 README。'
+    trap 'rmdir "$base/running"' EXIT
+fi
 if /bin/bash "$scripts/native.sh" "$base" check; then :; else
     rc=$?
     [ "$rc" != 42 ] || die 'CodeMeter 官方签名验证失败。请从 Wibu 官网核对并修复安装，不要重置许可。'
@@ -83,10 +91,16 @@ if [ -d "$scripts/engine" ]; then
     fi
     portable_tools
     if [ ! -f "$base/.ready" ]; then
-        if [ ! -f "$cache/$setup" ] && [ -f "$HOME/Downloads/$setup" ]; then cp "$HOME/Downloads/$setup" "$cache/$setup"; fi
+        if [ ! -f "$cache/$setup" ] && [ -f "$HOME/Downloads/$setup" ]; then
+            echo 'PHASE:正在检查「下载」中的 PTV 安装包…'
+            if [ "$(shasum -a 256 < "$HOME/Downloads/$setup" | awk '{print $1}')" = "$expected" ]; then
+                cp "$HOME/Downloads/$setup" "$cache/$setup"
+            fi
+        fi
         echo 'PHASE:正在校验或下载 PTV 官方安装包（约 1.4 GB）…'
         /bin/bash "$scripts/fetch16.sh" "$cache"
         fx=dotNetFx40_Full_x86_x64.exe
+        echo 'PHASE:正在下载并校验 Microsoft .NET 组件…'
         verified_download "$fx" 65e064258f2e418816b304f646ff9e87af101e4c9552ab064bb74d281c38659f "https://download.microsoft.com/download/9/5/A/95A9616B-7A37-4AF6-BC36-D6EA96C8DAAE/$fx"
         if [ ! -f "$base/.runtime" ]; then
             echo 'PHASE:正在安装 .NET Framework 4.8…'
