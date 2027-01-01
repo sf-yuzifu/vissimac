@@ -1,0 +1,188 @@
+--- a/dlls/winemac.drv/macdrv.h
++++ b/dlls/winemac.drv/macdrv.h
+@@ -197,6 +197,8 @@
+     macdrv_view           cocoa_view;
+     macdrv_metal_device   metal_device;
+     macdrv_metal_view     metal_view;
++    BOOL                  check_occlusion, occluded;
++    LONG                  wait_for_frame, frame_ready;
+ };
+ 
+ static inline struct macdrv_client_surface *impl_from_client_surface(struct client_surface *client)
+--- a/dlls/winemac.drv/window.c
++++ b/dlls/winemac.drv/window.c
+@@ -1098,7 +1098,27 @@
+         }
+ 
+         macdrv_dispose_view(surface->cocoa_view);
++    }
++}
++
++/* Cocoa flattens child GL views into the top-level window. Query the
++ * Win32 region without fetching a DC or sending messages under the surface
++ * lock. On overflow or lookup failure, leave the surface visible. */
++static BOOL vissim_clipped(HWND hwnd)
++{
++    BOOL clipped = FALSE;
++    RECT region;
++
++    SERVER_START_REQ(get_visible_region)
++    {
++        req->window = wine_server_user_handle(hwnd);
++        req->flags = DCX_CLIPSIBLINGS;
++        wine_server_set_reply(req, &region, sizeof(region));
++        if (!wine_server_call(req) && wine_server_reply_size(reply) == sizeof(region))
++            clipped = IsRectEmpty(&region);
+     }
++    SERVER_END_REQ;
++    return clipped;
+ }
+ 
+ static void macdrv_client_surface_update(struct client_surface *client)
+@@ -1107,14 +1127,28 @@
+     HWND hwnd = client->hwnd, toplevel = NtUserGetAncestor(hwnd, GA_ROOT);
+     struct macdrv_win_data *data;
+     RECT rect;
++    BOOL hide;
+ 
+     TRACE("%s\n", debugstr_client_surface(client));
+ 
++    hide = surface->check_occlusion && hwnd != toplevel && vissim_clipped(hwnd);
++    /* An inactive GL pane can become uncovered for part of a layout pass.
++     * Keep it offscreen until it presents a frame while actually visible. */
++    if (hide) InterlockedExchange(&surface->frame_ready, 0);
++    else if (surface->occluded && InterlockedCompareExchange(&surface->wait_for_frame, 0, 0))
++        hide = !InterlockedCompareExchange(&surface->frame_ready, 0, 0);
++    if (hide != surface->occluded)
++    {
++        TRACE("Vissim child %p occluded=%d\n", hwnd, hide);
++        surface->occluded = hide;
++    }
+     NtUserGetClientRect(hwnd, &rect, NtUserGetWinMonitorDpi(hwnd, MDT_RAW_DPI));
+     NtUserMapWindowPoints(hwnd, toplevel, (POINT *)&rect, 2, NtUserGetWinMonitorDpi(toplevel, MDT_RAW_DPI));
+ 
+     if (!(data = get_win_data(toplevel))) return;
+     OffsetRect(&rect, data->rects.client.left - data->rects.visible.left, data->rects.client.top - data->rects.visible.top);
++    /* A hidden NSView loses its GL drawable. Leave it attached at full size. */
++    if (hide) OffsetRect(&rect, -rect.right - 1, -rect.bottom - 1);
+     macdrv_set_view_frame(surface->cocoa_view, cgrect_from_rect(rect));
+     macdrv_set_view_superview(surface->cocoa_view, toplevel == hwnd ? NULL : data->client_view, data->cocoa_window, NULL, NULL);
+     release_win_data(data);
+@@ -1155,6 +1189,8 @@
+     NtUserMapWindowPoints(hwnd, toplevel, (POINT *)&rect, 2, NtUserGetWinMonitorDpi(toplevel, MDT_RAW_DPI));
+ 
+     surface = client_surface_create(sizeof(*surface), &macdrv_client_surface_funcs, hwnd);
++    if (!surface) return NULL;
++    surface->check_occlusion = getenv("VISSIM_CLIP_SURFACES") && !strcmp(getenv("VISSIM_CLIP_SURFACES"), "1");
+     surface->cocoa_view = macdrv_create_view(cgrect_from_rect(rect));
+     macdrv_set_view_hidden(surface->cocoa_view, TRUE);
+ 
+--- a/dlls/winemac.drv/cocoa_app.m
++++ b/dlls/winemac.drv/cocoa_app.m
+@@ -22,6 +22,7 @@
+ #import "cocoa_cursorclipping.h"
+ #import "cocoa_event.h"
+ #import "cocoa_window.h"
++#include <dlfcn.h>
+ 
+ #pragma GCC diagnostic ignored "-Wdeclaration-after-statement"
+ 
+@@ -43,7 +44,21 @@
+ 
+ bool macdrv_err_on;
+ 
++/* LaunchServices records the external Wine loader's name separately from
++ * NSProcessInfo. Update only this running application's display label.
++ * These optional, private symbols can be missing on a future macOS. */
++static void set_vissim_display_name(NSString *name)
++{
++    CFTypeRef (*current_asn)(void) = dlsym(RTLD_DEFAULT, "_LSGetCurrentApplicationASN");
++    OSStatus (*set_item)(int, CFTypeRef, CFStringRef, CFTypeRef, CFDictionaryRef *) =
++        dlsym(RTLD_DEFAULT, "_LSSetApplicationInformationItem");
++    const CFStringRef *key = dlsym(RTLD_DEFAULT, "_kLSDisplayNameKey");
++    CFTypeRef asn;
++    if (current_asn && set_item && key && *key && (asn = current_asn()))
++        set_item(-2, asn, *key, (CFStringRef)name, NULL);
++}
+ 
++
+ #if !defined(MAC_OS_VERSION_14_0) || MAC_OS_X_VERSION_MAX_ALLOWED < MAC_OS_VERSION_14_0
+ @interface NSApplication (CooperativeActivationSelectorsForOldSDKs)
+ 
+@@ -230,6 +245,18 @@
+             NSString* title;
+             NSMenuItem* item;
+ 
++            NSString* iconPath = [[[NSProcessInfo processInfo] environment] objectForKey:@"VISSIM_DOCK_ICON"];
++            if ([iconPath length])
++            {
++                NSImage* icon = [[[NSImage alloc] initWithContentsOfFile:iconPath] autorelease];
++                if ([icon isValid])
++                {
++                    self.applicationIcon = icon;
++                    [NSApp setApplicationIconImage:icon];
++                }
++            }
++            NSString* displayName = [NSProcessInfo processInfo].environment[@"VISSIM_APP_NAME"];
++            if (displayName.length) set_vissim_display_name(displayName);
+             [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+ 
+             if (activateIfTransformed)
+@@ -244,8 +271,9 @@
+             mainMenu = [[[NSMenu alloc] init] autorelease];
+ 
+             // Application menu
+-            submenu = [[[NSMenu alloc] initWithTitle:WineLocalizedString(STRING_MENU_WINE)] autorelease];
+-            bundleName = [[NSBundle mainBundle] objectForInfoDictionaryKey:(NSString*)kCFBundleNameKey];
++            NSString* menuName = displayName.length ? displayName : WineLocalizedString(STRING_MENU_WINE);
++            submenu = [[[NSMenu alloc] initWithTitle:menuName] autorelease];
++            bundleName = displayName.length ? displayName : [[NSBundle mainBundle] objectForInfoDictionaryKey:(NSString*)kCFBundleNameKey];
+ 
+             if ([bundleName length])
+                 title = [NSString stringWithFormat:WineLocalizedString(STRING_MENU_ITEM_HIDE_APPNAME), bundleName];
+@@ -271,7 +299,7 @@
+             item = [submenu addItemWithTitle:title action:@selector(terminate:) keyEquivalent:@"q"];
+             [item setKeyEquivalentModifierMask:NSEventModifierFlagCommand | NSEventModifierFlagOption];
+             item = [[[NSMenuItem alloc] init] autorelease];
+-            [item setTitle:WineLocalizedString(STRING_MENU_WINE)];
++            [item setTitle:menuName];
+             [item setSubmenu:submenu];
+             [mainMenu addItem:item];
+ 
+--- a/dlls/winemac.drv/cocoa_main.m
++++ b/dlls/winemac.drv/cocoa_main.m
+@@ -70,6 +70,9 @@
+     {
+         if (!NSApp)
+         {
++            NSProcessInfo* process = [NSProcessInfo processInfo];
++            NSString* name = process.environment[@"VISSIM_APP_NAME"];
++            if (name.length) [process setProcessName:name];
+             [WineApplication sharedApplication];
+             created_app = TRUE;
+         }
+--- a/dlls/winemac.drv/opengl.c
++++ b/dlls/winemac.drv/opengl.c
+@@ -1475,6 +1475,7 @@
+     release_win_data(data);
+ 
+     if (!(client = macdrv_client_surface_create(hwnd))) return FALSE;
++    if (client->check_occlusion) InterlockedExchange(&client->wait_for_frame, 1);
+     gl = opengl_drawable_create(sizeof(*gl), &macdrv_surface_funcs, format, &client->client);
+     client_surface_release(&client->client);
+     if (!gl) return FALSE;
+@@ -2756,11 +2757,14 @@
+ static BOOL macdrv_surface_swap(struct opengl_drawable *base)
+ {
+     struct macdrv_context *context = NtCurrentTeb()->glReserved2;
++    struct macdrv_client_surface *client = impl_from_client_surface(base->client);
+ 
+     TRACE("%s context %p/%p/%p\n", debugstr_opengl_drawable(base), context, (context ? context->context : NULL),
+           (context ? context->cglcontext : NULL));
+ 
+     macdrv_flush_opengl_context(context->context);
++    if (client->check_occlusion && !InterlockedCompareExchange(&client->frame_ready, 1, 0))
++        client_surface_update(base->client);
+     return TRUE;
+ }
+ 
