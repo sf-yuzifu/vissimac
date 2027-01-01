@@ -37,6 +37,7 @@ public sealed class LiteStart : AppDomainManager {
                         Log("main " + f.GetType().FullName);
                         english=f.Text.EndsWith("Training version",StringComparison.OrdinalIgnoreCase) || f.Text.IndexOf("Student",StringComparison.OrdinalIgnoreCase)>=0;
                         Watch(f);
+                        if (Environment.GetEnvironmentVariable("VISSIM_FIT_NETWORK")=="1") FitOnOpen(f);
                         Position(f);
                         MonitorScreens(f);
                     } catch(Exception ex) { Log(ex.Message); }
@@ -46,6 +47,49 @@ public sealed class LiteStart : AppDomainManager {
         finally { System.Threading.Interlocked.Exchange(ref busy,0); }
     }
     static bool english;
+    // SP16 reuses the editor when opening another file. Wait for the real
+    // editor tab, not the hidden overview map or the start page.
+    static void FitOnOpen(Form form) {
+        string document=null;
+        var timer=new System.Windows.Forms.Timer { Interval=300 };
+        int attempts=0, stable=0;
+        Size size=Size.Empty;
+        Action opened=delegate {
+            int end=form.Text.IndexOf(".inpx - ",StringComparison.OrdinalIgnoreCase);
+            if(end<0) { timer.Stop(); document=null; return; }
+            string name=form.Text.Substring(0,end).TrimStart('*').TrimEnd();
+            if(name==document) return;
+            document=name; attempts=stable=0; size=Size.Empty;
+            timer.Start();
+        };
+        timer.Tick+=delegate {
+            try {
+                if(!form.Visible || !form.Enabled || form.WindowState==FormWindowState.Minimized) return;
+                foreach(Control editor in form.Controls.Find("NetEditorWindowControl",true)) {
+                    if(editor.GetType().Name!="NetEditorControl" || !editor.Visible || editor.Width<100 || editor.Height<100) continue;
+                    if(++attempts>20) { timer.Stop(); return; }
+                    if(Control.MouseButtons!=MouseButtons.None) { timer.Stop(); return; }
+                    // The hidden tab still has its design dimensions when activated.
+                    // Let WinForms resize the native viewport before computing extents.
+                    if(size!=editor.ClientSize) { size=editor.ClientSize; stable=0; return; }
+                    if(++stable<3) return;
+                    foreach(Control child in editor.Controls.Find("mToolStripMenu",true)) {
+                        var strip=child as ToolStrip;
+                        if(strip==null || !strip.Visible) continue;
+                        var fit=strip.Items["mToolStripButtonEntireNetwork"] as ToolStripButton;
+                        if(fit==null || !fit.Enabled || !fit.Available) continue;
+                        timer.Stop();
+                        fit.PerformClick();
+                        Log("fit entire network "+size);
+                        return;
+                    }
+                }
+            } catch(Exception ex) {timer.Stop();Log("fit: "+ex.Message);}
+        };
+        form.TextChanged+=delegate {opened();};
+        form.FormClosed+=delegate {timer.Dispose();};
+        opened();
+    }
     static void MonitorScreens(Form f) {
         var file=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"..\..\..\logs\active-screens.txt"));
         if (!File.Exists(file)) return;
