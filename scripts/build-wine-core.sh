@@ -18,7 +18,7 @@ test "$(shasum -a 256 < wine11.tar.gz | awk '{print $1}')" = f09e8153aa46a581d2b
 if [ ! -d "$src" ]; then
     tar -xzf wine11.tar.gz
 fi
-for part in ntdll-rosetta-dr-watchpoint user32-setgestureconfig user32-mnemonics gdiplus-han-font win32u-pingfang private-freetype; do
+for part in ntdll-rosetta-dr-watchpoint user32-setgestureconfig user32-mnemonics gdiplus-han-font win32u-pingfang private-freetype winemac-surfaces-dock; do
     file="$root/compatibility/wine/wine-11.0-$part.patch"
     if ! patch -d "$src" -p1 -R -f --dry-run -i "$file" >/dev/null 2>&1; then
         patch -d "$src" -p1 -f -i "$file"
@@ -38,4 +38,17 @@ make -j5 CFLAGS="-O2 -I$ft -DHAVE_FT2BUILD_H -DSONAME_LIBFREETYPE=\\\"libfreetyp
 make -j5 loader/wine server/wineserver dlls/ntdll/ntdll.so dlls/ntdll/x86_64-windows/ntdll.dll \
     nls/all loader/wine.inf dlls/apisetschema/all dlls/user32/x86_64-windows/user32.dll \
     dlls/gdiplus/x86_64-windows/gdiplus.dll
+make -j5 dlls/winemac.drv/all include/d3d11.h dlls/user32/x86_64-windows/libuser32.a
+metal=$root/compatibility/metal
+/usr/bin/clang -arch x86_64 -Iinclude -I"$src/include" -I"$src/dlls/winemac.drv" \
+    -D__WINESRC__ -DWINE_UNIX_LIB -fvisibility=hidden -fno-strict-aliasing -fPIC -O2 \
+    -c "$metal/metal-view.c" -o metal-view.o
+/usr/bin/clang -arch x86_64 -dynamiclib -install_name @rpath/winemac.so -Wl,-rpath,@loader_path/ \
+    -o dlls/winemac.drv/winemac.so metal-view.o dlls/winemac.drv/*.o dlls/ntdll/ntdll.so dlls/win32u/win32u.so \
+    -framework AppKit -framework Carbon -framework CoreVideo -framework Foundation -framework IOKit \
+    -framework Metal -framework OpenGL -framework QuartzCore -framework Security
+clang --target=x86_64-w64-windows-gnu -fms-extensions -fno-stack-protector -O2 -ffreestanding \
+    -Iinclude -I"$src/include" -I"$src/include/msvcrt" -c "$metal/depth.c" -o depth.obj
+lld-link /dll /noentry /nodefaultlib /out:d3d11.dll depth.obj \
+    dlls/kernel32/x86_64-windows/libkernel32.a dlls/user32/x86_64-windows/libuser32.a
 server/wineserver --version

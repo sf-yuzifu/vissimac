@@ -5,6 +5,7 @@ import plistlib
 import shutil
 import subprocess as sp
 import tempfile
+import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,10 +61,47 @@ def legacy(source, contents):
     return info
 
 
+def bundle_metal(payload, core):
+    archive = ROOT/'private/dxmt-v0.81.tar.gz'
+    if not archive.exists():
+        with tempfile.TemporaryDirectory(dir=archive.parent) as tmp:
+            download = Path(tmp)/archive.name
+            run('curl','--proto','=https','--proto-redir','=https','-fsSL','--retry','2',
+                'https://github.com/3Shain/dxmt/releases/download/v0.81/'+archive.name,'-o',download)
+            verify_dxmt(download)
+            download.replace(archive)
+    verify_dxmt(archive)
+    overlay = payload/'metal'
+    unix, pe = overlay/'x86_64-unix', overlay/'x86_64-windows'
+    unix.mkdir(parents=True)
+    pe.mkdir()
+    with tarfile.open(archive,'r:gz') as package:
+        for dest in [unix/'winemetal.so',pe/'dxgi.dll',pe/'winemetal.dll',pe/'d3d11.dll',pe/'d3d10core.dll']:
+            member = package.getmember('v0.81/'+dest.relative_to(overlay).as_posix())
+            if not member.isfile():
+                raise ValueError(member.name)
+            with package.extractfile(member) as data, dest.open('xb') as output:
+                shutil.copyfileobj(data,output)
+    shutil.copyfile(pe/'d3d11.dll',pe/'dxmt11.dll')
+    shutil.copyfile(core/'d3d11.dll',overlay/'d3d11.dll')
+    driver = core/'dlls/winemac.drv'
+    shutil.copyfile(driver/'x86_64-windows/winemac.drv',pe/'winemac.drv')
+    shutil.copyfile(driver/'winemac.so',unix/'winemac.so')
+    shutil.copyfile(ROOT/'licenses/DXMT.txt',overlay/'DXMT.txt')
+    for lib in ('winemac.so','winemetal.so'):
+        run('codesign','--force','--sign','-',unix/lib)
+
+
+def verify_dxmt(archive):
+    if digest(archive) != '476e59eccd974c3dc74510ea8a9d8d923684414ff1a67c3c76d919cc05eccbe3':
+        raise SystemExit('DXMT 0.81 checksum mismatch')
+
+
 def bundle_core(resources):
     shutil.copyfile(ROOT/'scripts/portable.sh',resources/'portable.sh')
     core = ROOT/'private/build-x64'
     payload = resources/'engine'
+    bundle_metal(payload,core)
     files = ['loader/wine', 'loader/wine.inf', 'server/wineserver', 'dlls/ntdll/ntdll.so']
     files += ['dlls/win32u/win32u.so']
     files += [f'dlls/{m}/x86_64-windows/{m}.dll' for m in ['ntdll','apisetschema','user32','gdiplus','win32u']]
