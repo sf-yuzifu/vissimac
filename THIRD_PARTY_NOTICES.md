@@ -12,6 +12,10 @@ Original compatibility code in this repository is available under LGPL-2.1-or-la
 
 PTV and Wibu decide license eligibility. Never commit assignments, registry exports, diagnostic logs, machine identifiers, or license containers.
 
+## Build 12 evidence
+
+See the [embedded notice index](licenses/NOTICE.txt), [source review procedure](docs/oss-build.md) and [image audit](DISTRIBUTION.md). `licenses/SHA256SUMS.txt` identifies the local notice copies, with line endings and trailing whitespace normalized where needed. The LLVM notice comes from `llvmorg-15.0.7/llvm/LICENSE.TXT`, the Unicode notices from [Unicode](https://www.unicode.org/license.txt) and [CLDR 48](https://github.com/unicode-org/cldr/blob/release-48/LICENSE). Microsoft-MIT is the [DirectX-Headers MIT text](https://github.com/microsoft/DirectX-Headers/blob/main/LICENSE) for comparison with the DXBCParser header attribution. MinGW-runtime is a [v12 reference](https://github.com/mingw-w64/mingw-w64/blob/v12.0.0/COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt); verify the exact linked toolchain before release. The NVAPI notice comes from `nvapi.h`; no NVIDIA import libraries are exported separately with the headers.
+
 ## Binary distribution checklist (open)
 
 1. Wine and DXMT identify LGPL-2.1-or-later. Preserve [Wine LICENSE](https://github.com/wine-mirror/wine/blob/wine-11.0/LICENSE), AUTHORS, applicable legacy notices, DXMT LICENSE and license texts. Mark changed files and dates (§2), including the Wine driver bridge. Supply complete matching machine-readable source including scripts and interface definitions for distributed libraries (§4). For a download, provide equivalent access from the same place. Our proposed release layout places matching archives beside the binary; links to upstream HEAD or only a patch set are insufficient. Evaluate combination and linking under §§5–6, allow applicable debugging and replacement/relinking, and test replacing modified libraries including local signing. Do not impose restrictions on recipients’ LGPL rights.
