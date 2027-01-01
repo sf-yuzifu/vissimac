@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(dir=build) as d:
     expected = {'native.sh', 'first-run.sh', 'dotnet48.sh', 'codemeter.sh', 'fetch16.sh', 'LICENSE', 'Vissim.icns'}
     res = contents/'Resources'
     if (res/'engine').is_dir():
-        expected.update(('engine','tools','localization','compatibility'))
+        expected.update(('engine','tools','localization','compatibility','portable.sh'))
         for item in res.rglob('*'):
             if item.is_symlink() or item.suffix.lower() in ('.exe','.inpx','.wibucmrau','.reg','.log'):
                 raise SystemExit(f'Unexpected payload: {item.name}')

@@ -17,7 +17,7 @@ prefix = lab/'prefix'
 drive = prefix/'drive_c'
 wine = private/'build-x64/loader/wine'
 env = dict(os.environ, HOME=str(lab), WINEPREFIX=str(prefix), WINEDEBUG='-all',
-           WINEDLLPATH='/Applications/Wine Stable.app/Contents/Resources/wine/lib/wine',
+           WINEDLLPATH=os.environ['VISSIM_WINE_LIB'] if bundled else '/Applications/Wine Stable.app/Contents/Resources/wine/lib/wine',
            WINEDLLOVERRIDES='winemenubuilder.exe=d;mscoree=n,b', MVK_CONFIG_LOG_LEVEL='0',
            LC_ALL='en_US.UTF-8', LANG='en_US.UTF-8', VISSIM_HAN_FONT='PingFang SC')
 for key in ('WINE','WINESERVER','WINELOADER'):
@@ -49,7 +49,7 @@ def prepare():
             folder = 'code$GetAppDir$'
             sp.run([private/'innoextract','-s','-I',folder,'-d',stage,setup],check=True)
             src = stage/folder
-            sp.run(['python3','-B',root/'localization/localize.py',src,stage/'zh'],check=True)
+            sp.run([sys.executable,'-E','-s','-B',root/'localization/localize.py',src,stage/'zh'],check=True)
             for f in (stage/'zh').iterdir():
                 shutil.copyfile(f,src/'Exe'/f.name)
             for name, old, new, sha in [
@@ -62,7 +62,7 @@ def prepare():
             (src/'Exe/uniinstallation.bin').touch()
             src.rename(app)
         def extract(*args):
-            sp.run(['7z','e','-y',*args],cwd=stage,stdout=sp.DEVNULL,check=True)
+            sp.run([os.environ['VISSIM_7ZIP'] if bundled else '7z','e','-y',*args],cwd=stage,stdout=sp.DEVNULL,check=True)
         sp.run([private/'innoextract','-s','-I','tmp/Installers/WIBU/CodeMeterRuntime64_910.exe','-d',stage,setup],check=True)
         client = stage/'tmp/Installers/WIBU/CodeMeterRuntime64_910.exe'
         check(client,'6361058b5399018db54fdb5cc15d993f2bc2cdd0f1e366fe1252fd93e236ce7d')

@@ -61,6 +61,7 @@ def legacy(source, contents):
 
 
 def bundle_core(resources):
+    shutil.copyfile(ROOT/'scripts/portable.sh',resources/'portable.sh')
     core = ROOT/'private/build-x64'
     payload = resources/'engine'
     files = ['loader/wine', 'loader/wine.inf', 'server/wineserver', 'dlls/ntdll/ntdll.so']

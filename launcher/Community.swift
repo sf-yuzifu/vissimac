@@ -78,7 +78,9 @@ do {
             window.orderOut(nil)
             try? file.close()
             if p.terminationStatus != 0 {
-                alert("启动未完成（\(p.terminationStatus)）", "请检查 \(url.path)\n分享日志前请移除账号、路径及许可信息。")
+                let tips: [Int32:String] = [21:"安装包校验失败，请核对下载来源。", 22:"请检查应用数据目录是否存在符号链接。", 23:"运行组件不完整，请检查磁盘空间与日志。", 27:"下载未完成，请检查网络后重新打开应用。", 28:"PTV 安装包校验失败，请重新打开应用以重新下载。"]
+                let tip = tips[p.terminationStatus] ?? "请检查当前步骤和安装日志。"
+                alert("启动未完成（\(p.terminationStatus)）", "\(status.stringValue)\n\(tip)\n\(url.path)\n分享日志前请移除账号、路径及许可信息。")
             }
             app.terminate(nil)
         }
