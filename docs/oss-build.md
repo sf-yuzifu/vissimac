@@ -18,9 +18,10 @@ python3 -B tools/oss_sources.py --fetch
 python3 -B tools/oss_sources.py
 ```
 
-The last command is offline. In a source-only selection, obtain the matching
-private checkout for the full packaging review; it includes `tools/build.py`
-and `tools/audit_app.py`. The `--candidate` command itself works offline.
+The last command is offline. Only the full project and full review bundle
+include the packaging references `tools/build.py` and `tools/audit_app.py`.
+Running from the source-only selection omits these references, so the full
+archive hash differs. The `--candidate` command itself works offline.
 Full review output lives under `private/oss-review/`. Verify the detached
 hashes against trusted records before extracting into a new empty directory.
 No binary installer or Wine prefix is needed for the following rebuild.

@@ -126,8 +126,9 @@ def generate(fetch=False, candidate=False):
                         info.size = src.stat().st_size
                         with src.open('rb') as fp:
                             tar.addfile(info,fp)
-                # Local packaging/re-signing instructions, private review only.
-                project(tar,['tools/build.py','tools/audit_app.py'])
+                # Optional packaging references exist only in the full checkout.
+                if (ROOT/'tools/build.py').exists():
+                    project(tar,['tools/build.py','tools/audit_app.py'])
             add(tar,'sources.json',json.dumps(SOURCES,indent=2,sort_keys=True).encode())
         digest = sha(tmp)
         tmp.replace(dest)

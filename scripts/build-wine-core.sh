@@ -63,6 +63,6 @@ metal=$root/compatibility/metal
     -framework Metal -framework OpenGL -framework QuartzCore -framework Security
 clang --target=x86_64-w64-windows-gnu -fms-extensions -fno-stack-protector -O2 -ffreestanding \
     -Iinclude -I"$src/include" -I"$src/include/msvcrt" -c "$metal/depth.c" -o depth.obj
-lld-link /dll /noentry /nodefaultlib /out:d3d11.dll depth.obj \
+lld-link /timestamp:0 /dll /noentry /nodefaultlib /out:d3d11.dll depth.obj \
     dlls/kernel32/x86_64-windows/libkernel32.a dlls/user32/x86_64-windows/libuser32.a
 server/wineserver --version
