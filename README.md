@@ -12,6 +12,8 @@ Unofficial compatibility tools for **PTV Vissim 2025 SP16 Student** on Apple Sil
 
 On first launch, use automatic installation or select the official SP16 setup. To check the environment, rebuild it with a backup, remove cached installers or export a diagnostic summary, quit Vissim and hold **Option** while opening the integrated app. See [recovery instructions (Chinese)](docs/recovery.md).
 
+**Finder:** use Open With → PTV Vissim 2025 for one `.inpx` at a time. Set a default in Get Info only if desired. Files outside the coursework folder open in place via Wine's existing Z: mapping. Back up the project and keep its companion files together. If Vissim is already running, save before switching. For a change in display scale, reopen the app on the target screen.
+
 ### Legacy source entry
 
 The source ZIP contains no built app. See [build notes](docs/build.md). The following prerequisites apply to `Start.command` and the basic `make app` build.
