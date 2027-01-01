@@ -1,0 +1,92 @@
+--- a/loader/wine_info.plist.in
++++ b/loader/wine_info.plist.in
+@@ -1,4 +1,5 @@
+ <?xml version="1.0" encoding="UTF-8"?>
++<!-- Modified by vissimac contributors on 2027-01-01. See licenses/NOTICE.txt. -->
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+ <dict>
+@@ -13,7 +14,7 @@
+     <key>CFBundleInfoDictionaryVersion</key>
+     <string>6.0</string>
+     <key>CFBundleName</key>
+-    <string>Wine</string>
++    <string>VissiMac</string>
+     <key>CFBundlePackageType</key>
+     <string>APPL</string>
+     <key>CFBundleShortVersionString</key>
+--- a/dlls/winemac.drv/cocoa_app.m
++++ b/dlls/winemac.drv/cocoa_app.m
+@@ -272,30 +272,33 @@
+ 
+             // Application menu
+             NSString* menuName = displayName.length ? displayName : WineLocalizedString(STRING_MENU_WINE);
++            NSString* uiLang = [NSProcessInfo processInfo].environment[@"VISSIMAC_LANG"];
++            BOOL isZh = uiLang.length ? [[uiLang lowercaseString] hasPrefix:@"zh"]
++                                      : [[[NSLocale preferredLanguages].firstObject lowercaseString] hasPrefix:@"zh"];
+             submenu = [[[NSMenu alloc] initWithTitle:menuName] autorelease];
+             bundleName = displayName.length ? displayName : [[NSBundle mainBundle] objectForInfoDictionaryKey:(NSString*)kCFBundleNameKey];
+ 
+             if ([bundleName length])
+-                title = [NSString stringWithFormat:WineLocalizedString(STRING_MENU_ITEM_HIDE_APPNAME), bundleName];
++                title = [NSString stringWithFormat:(isZh ? @"\u9690\u85cf %@" : WineLocalizedString(STRING_MENU_ITEM_HIDE_APPNAME)), bundleName];
+             else
+-                title = WineLocalizedString(STRING_MENU_ITEM_HIDE);
++                title = isZh ? @"\u9690\u85cf" : WineLocalizedString(STRING_MENU_ITEM_HIDE);
+             item = [submenu addItemWithTitle:title action:@selector(hide:) keyEquivalent:displayName.length ? @"h" : @""];
+ 
+-            item = [submenu addItemWithTitle:WineLocalizedString(STRING_MENU_ITEM_HIDE_OTHERS)
++            item = [submenu addItemWithTitle:(isZh ? @"\u9690\u85cf\u5176\u4ed6" : WineLocalizedString(STRING_MENU_ITEM_HIDE_OTHERS))
+                                       action:@selector(hideOtherApplications:)
+                                keyEquivalent:@"h"];
+             [item setKeyEquivalentModifierMask:NSEventModifierFlagCommand | NSEventModifierFlagOption];
+ 
+-            item = [submenu addItemWithTitle:WineLocalizedString(STRING_MENU_ITEM_SHOW_ALL)
++            item = [submenu addItemWithTitle:(isZh ? @"\u5168\u90e8\u663e\u793a" : WineLocalizedString(STRING_MENU_ITEM_SHOW_ALL))
+                                       action:@selector(unhideAllApplications:)
+                                keyEquivalent:@""];
+ 
+             [submenu addItem:[NSMenuItem separatorItem]];
+ 
+             if ([bundleName length])
+-                title = [NSString stringWithFormat:WineLocalizedString(STRING_MENU_ITEM_QUIT_APPNAME), bundleName];
++                title = [NSString stringWithFormat:(isZh ? @"\u9000\u51fa %@" : WineLocalizedString(STRING_MENU_ITEM_QUIT_APPNAME)), bundleName];
+             else
+-                title = WineLocalizedString(STRING_MENU_ITEM_QUIT);
++                title = isZh ? @"\u9000\u51fa" : WineLocalizedString(STRING_MENU_ITEM_QUIT);
+             item = [submenu addItemWithTitle:title action:@selector(terminate:) keyEquivalent:@"q"];
+             [item setKeyEquivalentModifierMask:displayName.length ? NSEventModifierFlagCommand : (NSEventModifierFlagCommand | NSEventModifierFlagOption)];
+             item = [[[NSMenuItem alloc] init] autorelease];
+@@ -304,25 +307,26 @@
+             [mainMenu addItem:item];
+ 
+             // Window menu
+-            submenu = [[[NSMenu alloc] initWithTitle:WineLocalizedString(STRING_MENU_WINDOW)] autorelease];
+-            [submenu addItemWithTitle:WineLocalizedString(STRING_MENU_ITEM_MINIMIZE)
++            NSString* windowMenuTitle = isZh ? @"\u7a97\u53e3" : WineLocalizedString(STRING_MENU_WINDOW);
++            submenu = [[[NSMenu alloc] initWithTitle:windowMenuTitle] autorelease];
++            [submenu addItemWithTitle:(isZh ? @"\u6700\u5c0f\u5316" : WineLocalizedString(STRING_MENU_ITEM_MINIMIZE))
+                                action:@selector(performMiniaturize:)
+                         keyEquivalent:displayName.length ? @"m" : @""];
+-            [submenu addItemWithTitle:WineLocalizedString(STRING_MENU_ITEM_ZOOM)
++            [submenu addItemWithTitle:(isZh ? @"\u7f29\u653e" : WineLocalizedString(STRING_MENU_ITEM_ZOOM))
+                                action:@selector(performZoom:)
+                         keyEquivalent:@""];
+-            item = [submenu addItemWithTitle:WineLocalizedString(STRING_MENU_ITEM_ENTER_FULL_SCREEN)
++            item = [submenu addItemWithTitle:(isZh ? @"\u8fdb\u5165\u5168\u5c4f\u5e55" : WineLocalizedString(STRING_MENU_ITEM_ENTER_FULL_SCREEN))
+                                       action:@selector(toggleFullScreen:)
+                                keyEquivalent:@"f"];
+             [item setKeyEquivalentModifierMask:NSEventModifierFlagCommand |
+                                                NSEventModifierFlagOption |
+                                                NSEventModifierFlagControl];
+             [submenu addItem:[NSMenuItem separatorItem]];
+-            [submenu addItemWithTitle:WineLocalizedString(STRING_MENU_ITEM_BRING_ALL_TO_FRONT)
++            [submenu addItemWithTitle:(isZh ? @"\u524d\u7f6e\u5168\u90e8\u7a97\u53e3" : WineLocalizedString(STRING_MENU_ITEM_BRING_ALL_TO_FRONT))
+                                action:@selector(arrangeInFront:)
+                         keyEquivalent:@""];
+             item = [[[NSMenuItem alloc] init] autorelease];
+-            [item setTitle:WineLocalizedString(STRING_MENU_WINDOW)];
++            [item setTitle:windowMenuTitle];
+             [item setSubmenu:submenu];
+             [mainMenu addItem:item];
+ 

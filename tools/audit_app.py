@@ -38,6 +38,10 @@ def audit(app):
     named = loader.with_name('VissiMac')
     if named.read_bytes() != loader.read_bytes() or info.get('CFBundleDisplayName') != named.name:
         raise ValueError('Incorrect Dock name or unexpected loader')
+    plist_hex = sp.check_output(['otool','-X','-s','__TEXT','__info_plist',named],text=True)
+    plist_bytes = bytes.fromhex(''.join(line.split(None,1)[1] for line in plist_hex.splitlines() if '\t' in line or ' ' in line))
+    if plistlib.loads(plist_bytes).get('CFBundleName') != named.name:
+        raise ValueError('Unexpected embedded loader CFBundleName')
     native = [contents/'MacOS/VissimLauncher', engine/'innoextract',named,
               engine/'build-x64/loader/wine', engine/'build-x64/server/wineserver',
               engine/'build-x64/dlls/ntdll/ntdll.so', engine/'build-x64/dlls/win32u/win32u.so',

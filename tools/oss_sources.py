@@ -43,7 +43,8 @@ SOURCES = {
                       '3ca8eb27439ad5788ac1ba599d9f68537e126ea3cc9f32f76f916aad95e21d71'),
 }
 PATCHES = ('ntdll-rosetta-dr-watchpoint', 'user32-setgestureconfig', 'user32-mnemonics',
-           'gdiplus-han-font', 'win32u-pingfang', 'private-freetype', 'winemac-surfaces-dock', 'winemac-keys')
+           'gdiplus-han-font', 'win32u-pingfang', 'private-freetype', 'winemac-surfaces-dock', 'winemac-keys',
+           'winemac-menu-brand')
 ARCHIVE = ROOT/'private/oss-review/sources.tar'
 APP_INPUTS = ('launcher/Community.swift','packaging/AppIcon.swift','packaging/InstallerArt.swift',
               'compatibility/winforms/ChineseFonts.cs','compatibility/winforms/LiteStart.cs',

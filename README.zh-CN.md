@@ -77,7 +77,7 @@ flowchart LR
 
 | 模块 | 位置 | 解决的问题 |
 | :--- | :--- | :--- |
-| **Wine 11.0 补丁集（8 项集成补丁）** | `compatibility/wine/` | Rosetta 硬件观察点崩溃、手势与菜单助记符、GDI+ 中文回退、Win32u 苹方字体与私有 FreeType、macOS 表面裁剪 / Dock 标识 / Command 键映射 |
+| **Wine 11.0 补丁集（9 项集成补丁）** | `compatibility/wine/` | Rosetta 硬件观察点崩溃、手势与菜单助记符、GDI+ 中文回退、Win32u 苹方字体与私有 FreeType、macOS 表面裁剪 / Dock 与顶栏品牌 / 双语菜单与 Command 键映射 |
 | **Metal 表面桥接与深度适配层** | `compatibility/metal/` | `metal-view.c` 处理客户端子视图合成；`depth.c` 包装 D3D11 暂存纹理并转交 `dxmt11.dll` |
 | **轻量启动页与多屏恢复** | `compatibility/winforms/` | `LiteStart.cs` 与 `ChineseFonts.cs` 提供双语轻量首页、字体配置与外接显示器断开后的窗口拉回 |
 | **双语图形助手与构建审计** | `launcher/` · `tools/` | `Community.swift` 负责自动中英文 UI、断点续传、按住 `⌥ Option` 维护模式；`oss_audit.py` 负责只读镜像清单与 SPDX 2.3 生成 |

@@ -19,9 +19,12 @@ test "$(shasum -a 256 < wine11.tar.gz | awk '{print $1}')" = f09e8153aa46a581d2b
 if [ ! -d "$src" ]; then
     tar -xzf wine11.tar.gz
 fi
-for part in ntdll-rosetta-dr-watchpoint user32-setgestureconfig user32-mnemonics gdiplus-han-font win32u-pingfang private-freetype winemac-surfaces-dock winemac-keys; do
+for part in ntdll-rosetta-dr-watchpoint user32-setgestureconfig user32-mnemonics gdiplus-han-font win32u-pingfang private-freetype winemac-surfaces-dock winemac-keys winemac-menu-brand; do
     file="$root/compatibility/wine/wine-11.0-$part.patch"
-    # The keys patch changes context lines of the earlier Dock patch.
+    # Later winemac patches modify context lines of earlier winemac patches.
+    if [[ $part == winemac-surfaces-dock || $part == winemac-keys ]] && patch -d "$src" -p1 -R -f --dry-run -i "$root/compatibility/wine/wine-11.0-winemac-menu-brand.patch" >/dev/null 2>&1; then
+        continue
+    fi
     if [[ $part == winemac-surfaces-dock ]] && patch -d "$src" -p1 -R -f --dry-run -i "$root/compatibility/wine/wine-11.0-winemac-keys.patch" >/dev/null 2>&1; then
         continue
     fi

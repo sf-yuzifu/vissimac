@@ -77,7 +77,7 @@ Every compatibility fix lives cleanly in [`compatibility/`](compatibility/):
 
 | Component | Path | What it solves |
 | :--- | :--- | :--- |
-| **Wine 11.0 patchset (8 integrated patches)** | `compatibility/wine/` | Rosetta watchpoint faults, Win32 gesture & menu mnemonics, GDI+ Han font fallback, Win32u PingFang + private FreeType, macOS surface clipping, Dock identity, and scoped Command-key mapping |
+| **Wine 11.0 patchset (9 integrated patches)** | `compatibility/wine/` | Rosetta watchpoint faults, Win32 gesture & menu mnemonics, GDI+ Han font fallback, Win32u PingFang + private FreeType, macOS surface clipping, Dock & menu-bar branding, bilingual menus, and scoped Command-key mapping |
 | **Metal bridge & D3D11 depth adapter** | `compatibility/metal/` | `metal-view.c` clips and composites child client surfaces; `depth.c` adapts staging depth textures before handing off to `dxmt11.dll` |
 | **Lightweight start page & display recovery** | `compatibility/winforms/` | `LiteStart.cs` and `ChineseFonts.cs` provide a bilingual lightweight start screen, font setup, and off-screen window recovery when unplugging monitors |
 | **Bilingual Swift launcher & auditing** | `launcher/` · `tools/` | `Community.swift` drives auto-localized setup, resume, and `⌥ Option` maintenance mode; `oss_audit.py` inspects mounted images and emits SPDX 2.3 SBOMs |

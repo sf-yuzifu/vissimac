@@ -38,7 +38,7 @@ bash scripts/build-wine-core.sh
 ```
 
 The scripts validate upstream archives, compile static Boost and innoextract,
-apply eight ordered Wine patches with dated change notices, compile the Metal
+apply nine ordered Wine patches with dated change notices, compile the Metal
 bridge and link the depth adapter. Use fresh trees for every release build.
 Compare the results under `private/build-x64` and `private/innoextract` with
 the binaries before local signing. SDK, linker and signing differences can

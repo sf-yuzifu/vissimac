@@ -50,6 +50,9 @@ def tr_msg(zh, en):
     return zh if is_zh() else en
 
 
+env.setdefault('VISSIMAC_LANG', 'zh_CN' if is_zh() else 'en_US')
+
+
 def check(path, sha):
     digest = hashlib.sha256()
     with path.open('rb') as stream:

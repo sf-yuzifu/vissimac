@@ -21,7 +21,7 @@ bash scripts/build-extractor.sh
 bash scripts/build-wine-core.sh
 ```
 
-脚本会逐一校验上游源码 SHA-256，静态编译 Boost 与 `innoextract`，按顺序应用 8 项 Wine 11.0 补丁（附变更说明），编译 Metal 表面桥接并链接 D3D11 深度适配层。输出位于 `private/build-x64` 与 `private/innoextract`。
+脚本会逐一校验上游源码 SHA-256，静态编译 Boost 与 `innoextract`，按顺序应用 9 项 Wine 11.0 补丁（附变更说明），编译 Metal 表面桥接并链接 D3D11 深度适配层。输出位于 `private/build-x64` 与 `private/innoextract`。
 
 如需进行 LGPL 可替换性验证：在独立目录重新编译修改后的模块，替换到一个一次性复制出的 `VissiMac.app` 副本中，对改动的 Mach-O 文件与整个 App 副本重新执行本地签名（`codesign --force --sign -`），用 `codesign --verify --deep --strict` 校验后再在隔离用户下实测。切勿关闭 macOS 系统安全机制或直接覆盖日常使用的应用。
 

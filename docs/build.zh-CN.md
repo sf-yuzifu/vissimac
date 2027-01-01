@@ -56,7 +56,7 @@ python3 tools/check_run.py before.inpx saved.inpx run_001.fzp 7 'New link name'
 
 ## 4. 组件开发与目录说明
 
-- `compatibility/wine/`：针对 `wine-11.0` 的 9 项补丁（集成构建按 `scripts/build-wine-core.sh` 顺序应用其中 8 项，不含 `opengl32-nvx-gpumemory`）。
+- `compatibility/wine/`：针对 `wine-11.0` 的 10 项补丁（集成构建按 `scripts/build-wine-core.sh` 顺序应用其中 9 项，不含 `opengl32-nvx-gpumemory`）。
 - `compatibility/metal/`：Wine 客户端表面裁剪桥接（`metal-view.c`）与 D3D11 深度暂存适配层（`depth.c`）。
 - `compatibility/winforms/`：`LiteStart.cs`（.NET 4.8 轻量首页与多屏离屏窗口恢复）和 `ChineseFonts.cs`（苹方字体配置）。
 - `tools/verify_sp16.py`：面向已有合法 SP16 安装包用户的本地集成校验脚本（需预留约 5 GB 空间，不导入许可也不启动 Vissim）。
