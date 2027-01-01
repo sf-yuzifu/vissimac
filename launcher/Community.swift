@@ -62,10 +62,23 @@ do {
     window.center()
     window.makeKeyAndOrderFront(nil)
     let reader = try FileHandle(forReadingFrom:url)
+    var pending = Data()
     let timer = Timer.scheduledTimer(withTimeInterval:0.6,repeats:true) { _ in
-        let text = String(decoding:reader.availableData,as:UTF8.self)
-        for line in text.split(separator:"\n") where line.hasPrefix("PHASE:") {
-            status.stringValue = String(line.dropFirst(6))
+        pending.append(reader.availableData)
+        while let newline = pending.firstIndex(of:10) {
+            let line = String(decoding:pending[..<newline],as:UTF8.self)
+            pending.removeSubrange(...newline)
+            if line.hasPrefix("PHASE:") {
+                bar.isIndeterminate = true
+                bar.startAnimation(nil)
+                status.stringValue = String(line.dropFirst(6))
+            } else if line.hasPrefix("PROGRESS:") {
+                let bytes = line.dropFirst(9).split(separator:"/").compactMap { Int($0) }
+                guard bytes.count == 2, bytes[1] > 0, (0...bytes[1]).contains(bytes[0]) else { continue }
+                bar.isIndeterminate = false
+                bar.doubleValue = 100 * Double(bytes[0]) / Double(bytes[1])
+                status.stringValue = "正在下载 PTV Vissim 2025（\(Int(bar.doubleValue))%）\n已完成 \(bytes[0]/1000000) / \(bytes[1]/1000000) MB，重试时会保留完整分片。"
+            }
         }
         if status.stringValue.hasPrefix("正在启动"), NSWorkspace.shared.runningApplications.contains(where: { $0.executableURL?.path.hasPrefix(bundle.bundlePath + "/Contents/Resources/engine/") == true && $0.activationPolicy == .regular }) {
             window.orderOut(nil)
@@ -79,8 +92,24 @@ do {
             try? file.close()
             if p.terminationStatus != 0 {
                 let tips: [Int32:String] = [21:"安装包校验失败，请核对下载来源。", 22:"请检查应用数据目录是否存在符号链接。", 23:"运行组件不完整，请检查磁盘空间与日志。", 27:"下载未完成，请检查网络后重新打开应用。", 28:"PTV 安装包校验失败，请重新打开应用以重新下载。"]
-                let tip = tips[p.terminationStatus] ?? "请检查当前步骤和安装日志。"
-                alert("启动未完成（\(p.terminationStatus)）", "\(status.stringValue)\n\(tip)\n\(url.path)\n分享日志前请移除账号、路径及许可信息。")
+                let extra: [Int32:String] = [26:"请确认安装磁盘有至少 12 GiB 可用空间，然后重试。",75:"已有安装或运行任务，请先退出再重试。"]
+                let tip = extra[p.terminationStatus] ?? tips[p.terminationStatus] ?? "请检查当前步骤和安装日志。"
+                let a = NSAlert()
+                a.messageText = "安装或启动未完成（\(p.terminationStatus)）"
+                a.informativeText = "\(tip)\n分享日志前请移除账号、路径及许可信息。"
+                a.addButton(withTitle:"关闭")
+                a.addButton(withTitle:"显示日志")
+                if [21,23,26,27,28,75].contains(p.terminationStatus) { a.addButton(withTitle:"重试") }
+                app.activate(ignoringOtherApps:true)
+                switch a.runModal() {
+                case .alertSecondButtonReturn: NSWorkspace.shared.activateFileViewerSelecting([url])
+                case .alertThirdButtonReturn:
+                    let next = Process()
+                    next.executableURL = bundle.executableURL
+                    next.arguments = Array(CommandLine.arguments.dropFirst())
+                    do { try next.run() } catch { alert("请重新打开应用", error.localizedDescription) }
+                default: break
+                }
             }
             app.terminate(nil)
         }
