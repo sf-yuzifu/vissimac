@@ -9,6 +9,32 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceTests(unittest.TestCase):
+    def test_ui_upgrade(self):
+        from unittest.mock import patch
+        from tools import prepare_lab as lab
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            exe = base/'Exe'
+            exe.mkdir()
+            dll = exe/'LiteStart.dll'
+            dll.write_bytes(b'previous')
+            def compile_or_register(cmd, **kwargs):
+                if '/target:library' in cmd:
+                    (kwargs['cwd']/'LiteStart.dll').write_bytes(b'updated')
+            with patch.multiple(lab,lab=base,drive=base), patch.object(lab.sp,'run') as run:
+                run.side_effect = sp.CalledProcessError(1,'csc')
+                with self.assertRaises(sp.CalledProcessError):
+                    lab.update_ui(exe)
+                self.assertEqual(dll.read_bytes(),b'previous')
+                self.assertFalse((base/'.ui-version').exists())
+                run.side_effect = compile_or_register
+                lab.update_ui(exe)
+                self.assertEqual(dll.read_bytes(),b'updated')
+                self.assertTrue(any('MS Shell Dlg' in c.args[0] for c in run.call_args_list))
+                run.reset_mock()
+                lab.update_ui(exe)
+                run.assert_not_called()
+
     def test_first_run_cancel_before_system_changes(self):
         # Exercise the packaged branch with an isolated, non-interactive dialog.
         with tempfile.TemporaryDirectory() as d:

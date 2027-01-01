@@ -22,6 +22,7 @@ env = dict(os.environ, HOME=str(lab), WINEPREFIX=str(prefix), WINEDEBUG='-all',
            LC_ALL='en_US.UTF-8', LANG='en_US.UTF-8', VISSIM_HAN_FONT='PingFang SC')
 for key in ('WINE','WINESERVER','WINELOADER'):
     env.pop(key,None)
+env.setdefault('VISSIM_FIT_NETWORK','1')
 
 
 def check(path, sha):
@@ -76,16 +77,32 @@ def prepare():
             ('_003_mscoree_dll_x86','syswow64/mscoree.dll','24d1919b63ed444f5c6629626c239ec78a5bb7a3f29b154feea03a6fb8f26148')]:
             check(stage/name,sha)
             (stage/name).replace(drive/'windows'/dest)
+    sync_inf()
+    sp.run([wine,'cmd','/c','ver'],env=env,check=True,timeout=180)
+    sp.run([private/'build-x64/server/wineserver','-w'],env=env,check=True,timeout=120)
+    configure(app)
+
+
+def sync_inf():
     source_inf = Path(env['WINEDLLPATH']).parents[1]/'share/wine/wine.inf'
     packaged_inf = wine.parent/'wine.inf'
     stamp = prefix/'.update-timestamp'
     # The build tree and installed Wine may ship identical INF data with different mtimes.
-    if (stamp.is_file() and not stamp.is_symlink() and source_inf.exists() and
-            stamp.read_text().strip() == str(int(source_inf.stat().st_mtime)) and
-            filecmp.cmp(source_inf,packaged_inf,shallow=False)):
-        stamp.write_bytes(f'{int(packaged_inf.stat().st_mtime)}\r\n'.encode())
-    sp.run([wine,'cmd','/c','ver'],env=env,check=True,timeout=180)
-    sp.run([private/'build-x64/server/wineserver','-w'],env=env,check=True,timeout=120)
+    if not stamp.is_file() or stamp.is_symlink() or not source_inf.exists():
+        return
+    prior = stamp.read_text().strip()
+    current = str(int(packaged_inf.stat().st_mtime))
+    if prior == current or not prior.isdecimal():
+        return
+    # Earlier integrated builds copied the same pinned INF with a new mtime.
+    known_build = (bundled and (lab/'.ready').is_file() and
+                   hashlib.sha256(packaged_inf.read_bytes()).hexdigest() ==
+                   'dc9ae536e0eba7e60bd164204b03fcbe0030d3bd9770afe7ad173ae3164f0b9b')
+    if (known_build or prior == str(int(source_inf.stat().st_mtime))) and filecmp.cmp(source_inf,packaged_inf,shallow=False):
+        stamp.write_bytes(f'{current}\r\n'.encode())
+
+
+def configure(app):
     for module in ('user32','gdiplus'):
         shutil.copyfile(private/f'build-x64/dlls/{module}/x86_64-windows/{module}.dll',drive/f'windows/system32/{module}.dll')
     exe = app/'Exe'
@@ -94,8 +111,7 @@ def prepare():
     original = cfg.read_bytes()
     if b'appDomainManagerAssembly' not in original:
         check(cfg,'4598562ad0b56b3733b1a9693f22f43dc1943ce7f37ab7876b90bb7663cd8d1c')
-    shutil.copyfile(root/'compatibility/winforms/LiteStart.cs',drive/'LiteStart.cs')
-    sp.run([wine,r'C:\windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe','/nologo','/target:library','/optimize+',r'/out:C:\Program Files\Vissim2025\Exe\LiteStart.dll',r'C:\LiteStart.cs'],env=env,cwd=drive,check=True)
+    update_ui(exe)
     if b'appDomainManagerAssembly' not in original:
         cfg.write_bytes(original.replace(b'<runtime>',b'<runtime>\r\n    <appDomainManagerAssembly value="LiteStart, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"/>\r\n    <appDomainManagerType value="LiteStart"/>',1))
     for name,value in [('GraphicDriverName','OpenGL 3.0'),('Language1Code','CHI')]:
@@ -104,11 +120,41 @@ def prepare():
         sp.run([wine,'reg','add',r'HKCU\Software\Wine\Fonts\Replacements','/v',face,'/d','PingFang SC','/f'],env=env,check=True)
 
 
+def update_ui(exe):
+    source = root/'compatibility/winforms/LiteStart.cs'
+    installed = exe/'LiteStart.dll'
+    stamp = lab/'.ui-version'
+    fonts = [(r'HKCU\Software\Wine\Fonts\Replacements', 'PingFang SC',
+              ('Microsoft YaHei','Microsoft YaHei UI','SimHei','SimSun','宋体','黑体','微软雅黑')),
+             (r'HKCU\Software\Microsoft\Windows NT\CurrentVersion\FontSubstitutes',
+              'Arial Unicode MS', ('MS Shell Dlg','MS Shell Dlg 2'))]
+    revision = hashlib.sha256(source.read_bytes()+repr(fonts).encode()).hexdigest()
+    if installed.is_file() and stamp.is_file() and stamp.read_text() == revision:
+        return
+    print('PHASE:正在更新中文界面和路网视图…', flush=True)
+    with tempfile.TemporaryDirectory(dir=drive) as tmp:
+        stage = Path(tmp)
+        shutil.copyfile(source,stage/'LiteStart.cs')
+        sp.run([wine,r'C:\windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe','/nologo',
+                '/target:library','/optimize+','/out:LiteStart.dll','LiteStart.cs'],
+               env=env,cwd=stage,check=True,timeout=120)
+        for key, target, faces in fonts:
+            for face in faces:
+                sp.run([wine,'reg','add',key,'/v',face,'/d',target,'/f'],
+                       env=env,check=True,timeout=45)
+        (stage/'LiteStart.dll').replace(installed)
+    stamp.write_text(revision)
+    print('PHASE:正在启动 PTV Vissim 学生版…', flush=True)
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--launch']:
         exe = drive/'Program Files/Vissim2025/Exe'
         check(exe/'VISSIM250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
         sp.run(['bash',root/('native.sh' if bundled else 'scripts/native.sh'),exe,'community-check'],check=True)
+        if bundled:
+            sync_inf()
+            update_ui(exe)
         args = [wine,'VISSIM250.exe']
         if bundled and os.environ.get('VISSIM_OPEN_NETWORK'):
             network = Path(os.environ['VISSIM_OPEN_NETWORK']).resolve(strict=True)
