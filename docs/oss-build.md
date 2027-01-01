@@ -1,5 +1,7 @@
 # Open-source component rebuild and review
 
+[vissimac](../README.md) · [简体中文](oss-build.zh-CN.md)
+
 Private review only. Neither archive is a public release. `source-candidate.tar`
 is a source-only selection of compatibility components for manual review. It
 has no Git history, vendor installer, translation assets, application branding

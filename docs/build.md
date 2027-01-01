@@ -1,5 +1,7 @@
 # Maintainer notes
 
+[vissimac](../README.md) · [简体中文](build.zh-CN.md)
+
 `make check` runs offline tests with Python 3.9+, Git and Xcode Command Line Tools. `make art` renders the 1×/2× TIFFs. `./Start.command --check` checks an existing wrapper if present; `bash scripts/first-run.sh --check` probes the separate community prerequisites without installing or importing anything. Code 42 means signature verification failed. Stop and investigate.
 
 ## Standalone installer (default)

@@ -1,28 +1,32 @@
-# 安装、断点续传与故障恢复
+# Installation, Resume & Recovery
 
-适用于 Apple 芯片、macOS 15.0 及以上的集成测试镜像。请先把应用复制到本地，保留已有同名应用。未完成 Developer ID 签名和公证，请遵守学校和系统的安全设置。
+[vissimac](../README.md) · [简体中文](recovery.zh-CN.md)
 
-## 首次安装
+Applies to the integrated Metal `VissiMac.app` / `VissiMac.dmg` on **Apple Silicon Macs running macOS 15.0 or later**. Copy `VissiMac.app` to `Applications` (or a local folder) before opening it, and do not overwrite an existing installation. Because ad-hoc builds are not notarized by Apple, see [Usage Guide](usage.md) for opening the app on first launch.
 
-1. 预留至少 12 GiB，打开应用。选「自动安装」可复用安装缓存和「下载」目录中的官方 `Setup_VISSIM_2025.00-16_x64.exe`。选「选择本地安装包」可以从其他目录导入同一版本。助手先验证副本的 SHA-256，失败不会覆盖已有的正确安装包。
-2. 依提示核对 Rosetta、CodeMeter 和各厂商条款。即使已有 PTV 安装包，缺失的其他组件仍需联网。学生许可导入会单独请求确认。不要复制另一台 Mac 的许可文件。
-3. 下载速度按近期写入量估算，PTV 按完整分片更新。重新使用已有分片时，最初的速度和时间可能偏差较大。校验、解压和运行库安装时不估算剩余时间。
-4. 点「暂停安装」后等待确认。微软安装器等操作会先完成当前步骤。重新打开继续，PTV 会保留已完成的 4 MiB 分片，其他未完成的单个组件可能需要重下。系统安装器需在自己的窗口处理。不要直接删除运行目录。
-5. 将作业保存在 H: 对应的 `~/PTV Vissim 2025 作业`，另行备份重要工程。首次安装成功并退出后，可选保留或清理下载包。
+## First-Time Setup
 
-## 按住 ⌥ Option 打开应用
+1. Ensure at least **12 GiB** of free disk space and open `VissiMac.app`.
+   - **Automatic Setup** reuses verified cached packages and any official `Setup_VISSIM_2025.00-16_x64.exe` already in `Downloads`.
+   - **Choose Local Installer…** lets you pick the official SP16 installer from another folder. VissiMac verifies its SHA-256 on a copy before importing and will never overwrite an already valid cached installer.
+2. Follow the prompts to review and accept Apple Rosetta, Wibu CodeMeter, and vendor terms. Even if you supply the PTV installer locally, other missing runtimes still require an internet connection. Student license import asks for separate confirmation—never copy license files from another Mac.
+3. Download speed is estimated from recent bytes written; the PTV installer updates per completed 4 MiB chunk. When resuming existing chunks, initial speed/ETA estimates may fluctuate. Verification, extraction, and runtime installers show indeterminate progress.
+4. Click **Pause Setup** and wait for confirmation. In-progress steps such as Microsoft runtime installers finish before pausing. Reopen `VissiMac.app` to resume: completed 4 MiB PTV chunks are preserved, though other interrupted single downloads may restart. System installers (Rosetta/CodeMeter) must be completed in their own windows. Never manually delete the runtime folder while setup is running.
+5. Save your projects to drive `H:` (`~/VissiMac Projects` on English macOS, or `~/PTV Vissim 2025 作业` on Chinese macOS or if that folder already exists) and keep separate backups of important `.inpx` files. After the first successful run exits, you can choose whether to keep or clear downloaded installer caches.
 
-先退出 Vissim，按住 ⌥ 直到出现「安装与维护」。报错面板也可直接进入维护。
+## Maintenance Mode (Hold `⌥ Option` on Launch)
 
-- **检查环境**：检查 Rosetta、原生 CodeMeter、私有工具、CLR、关键 VC++ 文件、SP16 主程序摘要和学生产品列表。不会导入许可。最终授权状态由 PTV 判定。
-- **修复环境**：重新部署专用运行环境，可能需要联网。新环境使用默认配置。原有 H: 作业目录不移动。旧 C:、注册表和私有工具保留在 `~/Library/Application Support/Vissim Mac Community/Integrated/修复前备份.*/environment/`。若文件原来存在 C:，请从备份的 `prefix/drive_c` 找回。备份可能占用数 GiB，不会自动删除。
-- **清理安装缓存**：仅删除当前版本的 12 个已知安装包。不会删除未完成分片、修复备份或作业。下次修复可能需要重新下载。
-- **导出诊断**：只生成系统版本、阶段、退出码和固定组件存在状态。需要定位失败时请从报错面板导出。维护菜单直接导出的是当前清单。请勿公开原始日志、序列号、账号和工程。
+Quit Vissim first, then hold **`⌥ Option`** while opening `VissiMac.app` until **Install & Maintenance** appears. You can also enter Maintenance mode directly from any error dialog.
 
-## 遇到中断
+- **Check Environment**: Verifies Rosetta, signed native CodeMeter service, private tools, .NET CLR, required VC++ DLLs, SP16 executable SHA-256, and Student product listing. Never imports licenses; final license validity is determined by PTV.
+- **Repair Environment**: Redeploys the private runtime with default settings (internet may be required). Your `H:` projects folder is never moved. The previous `C:` drive, registry, and private tools are backed up under `~/Library/Application Support/Vissim Mac Community/Integrated/pre-repair-backup.*/environment/` (or `修复前备份.*/environment/` on Chinese macOS). Recover any files previously saved on `C:` from `prefix/drive_c` inside that backup. Backups can take several GiB and are not auto-deleted.
+- **Clear Installer Cache**: Removes only the 12 known downloaded installer packages for the current version (up to ~1.8 GB). Incomplete chunks, backups, runtime, and projects are preserved. Future repairs may need to download those installers again.
+- **Export Diagnostics**: Writes only macOS version, stage, exit code, UI language, and fixed component presence flags. Export from the error dialog to capture failure details, or from Maintenance mode for a current inventory. Never share raw logs, serial numbers, accounts, or `.inpx` projects publicly.
 
-- 下载中断（27）：检查网络后重试。某些校园网络会限制并发连接，助手会降低并发再试。也可以选择本地官方安装包。
-- 摘要不符（21、28）：核对版本和来源。合并后校验失败的 PTV 分片会清除，下次重新下载。
-- 组件不完整（23）：先检查环境，再选择修复。磁盘不足（26）时请先腾出空间。已有任务（75）时先正常退出正在安装或运行的实例。
-- 重建在校验完成前失败：助手尝试恢复旧环境。强制退出后，下次打开会先处理 `.restore`。中断的副本可能保存在 `未完成修复.*`，重新修复需要再次选择「修复环境」。恢复失败（32）时保留现场，检查空间并导出诊断。切换完成后的启动、许可或工程错误不会自动回退旧版本。
-- CodeMeter 签名、端口、服务或许可异常：请核对 [Wibu 官方运行库](https://www.wibu.com/us/support/user/downloads-user-software.html)，必要时联系学校或 PTV。重建私有环境不能解决系统服务或授权问题，不要重置许可。
+## Common Error Codes & Interruptions
+
+- **Download interrupted (`27`)**: Check your network and retry. Campus networks that throttle parallel connections trigger an automatic lower-concurrency retry, or you can pick a locally downloaded official SP16 installer.
+- **Checksum mismatch (`21`, `28`)**: Verify the installer version and source. If assembled PTV chunks fail verification, the corrupted chunks are cleared so the next run downloads fresh parts.
+- **Incomplete components (`23`) / Low disk space (`26`) / Already running (`75`)**: Run **Check Environment** then **Repair Environment** for `23`; free up at least 12 GiB for `26`; quit any running Vissim or setup session for `75`.
+- **Failed rebuild / Rollback (`32`)**: If a repair fails before verification completes, VissiMac automatically restores the previous environment on the next launch (using `.restore`). Partial failed files may be moved aside to `incomplete-repair.*` (or `未完成修复.*`). If rollback itself exits `32`, leave `.restore` intact, check disk space, and export diagnostics.
+- **CodeMeter signature, port, service, or license errors (`40`–`44`)**: Verify the official [Wibu CodeMeter macOS Runtime](https://www.wibu.com/us/support/user/downloads-user-software.html), or contact your institution / PTV. Rebuilding the private runtime will not fix system service or licensing issues—never reset license data.

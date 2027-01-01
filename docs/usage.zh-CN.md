@@ -1,26 +1,29 @@
 # 安装与使用
 
-[vissimac](../README.zh-CN.md)
+[vissimac](../README.zh-CN.md) · [English](usage.md)
 
 ## 如何开始
 
 集成版最低部署目标为 **Apple 芯片、macOS 15.0**（DXMT 0.81 要求），预留至少 12 GiB。建议使用默认不区分大小写的 APFS。
 
-**集成测试镜像（`make integrated`）**：将 `VissiMac.app` 从镜像拖到本地独立文件夹，双击打开。首次运行需联网并预留 12 GB。确认条款后，助手会下载并校验 Wine、Python、7-Zip 和微软运行库，存放在 `~/Library/Application Support/Vissim Mac Community/Integrated`。无需终端、Homebrew、Winetricks 或手动配置 Wine。缺少 Rosetta 或 CodeMeter 时请按提示批准系统安装；学生许可导入另行确认。仅有本地签名，请勿覆盖已有安装。
+**集成版镜像（`VissiMac.dmg`）**：
+1. 打开 `VissiMac.dmg`，将 `VissiMac.app` 拖入「应用程序」文件夹（请勿覆盖已有同名安装）。
+2. **首次打开处理未公证提示**：右键 `VissiMac.app` →「打开」；若系统拦截，前往 **系统设置 → 隐私与安全性** 点击 **「仍要打开」**，或在终端执行 `xattr -cr /Applications/VissiMac.app`。
+3. 首次运行需联网并预留 12 GiB。助手会自动跟随你的 macOS 系统语言显示中文或英文界面；确认条款后，助手会下载并校验 Wine、Python、7-Zip 和微软运行库，存放在 `~/Library/Application Support/Vissim Mac Community/Integrated`。无需终端、Homebrew、Winetricks 或手动配置 Wine。缺少 Rosetta 或 CodeMeter 时请按提示批准系统安装；学生许可导入另行确认。
 
-首次打开可选「自动安装」或「选择本地安装包」。以后请退出 Vissim，按住 **⌥ Option** 打开 App，进入「安装与维护」。详见[安装、断点续传与故障恢复](recovery.md)。
+首次打开可选「自动安装」或「选择本地安装包」。以后请退出 Vissim，按住 **⌥ Option** 打开 App，进入「安装与维护」。详见[安装、断点续传与故障恢复](recovery.zh-CN.md)。
 
 ### 从 Finder 打开工程
 
-将集成版 App 放到本机固定目录后，在 Finder 右键 `.inpx` →「打开方式」→「VissiMac」。若希望双击默认使用它，选中工程按 ⌘I，在「打开方式」中选择应用并点「全部更改」。应用不会主动更改系统默认关联。请一次打开一个工程，并保留同目录的 `.layx`、底图及信号文件。
+将 `VissiMac.app` 放到本机固定目录后，在 Finder 右键 `.inpx` →「打开方式」→「VissiMac」。若希望双击默认使用它，选中工程按 ⌘I，在「打开方式」中选择应用并点「全部更改」。应用不会主动更改系统默认关联。请一次打开一个工程，并保留同目录的 `.layx`、底图及信号文件。
 
-作业文件夹使用 H:，其他可读的本地文件通过 Wine 已有的 Z: 原位打开，**保存会写回原位置**。建议在首次使用前备份。若 macOS 限制文件访问，请将整个工程文件夹复制到作业目录。打开新工程前先保存当前工作。再次打开启动时传入的同一文件会尝试前置当前会话；如已在应用内切换过工程，请按 ⌘O 选择文件。收到另一个工程时可以选择「退出后打开」，再自行保存并正常退出当前窗口。
+作业文件夹使用 `H:`（中文系统或已有目录时对应 `~/PTV Vissim 2025 作业`，英文系统新建对应 `~/VissiMac Projects`），其他可读的本地文件通过 Wine 已有的 `Z:` 原位打开，**保存会写回原位置**。建议在首次使用前备份。若 macOS 限制文件访问，请将整个工程文件夹复制到作业目录。打开新工程前先保存当前工作。再次打开启动时传入的同一文件会尝试前置当前会话；如已在应用内切换过工程，请按 ⌘O 选择文件。收到另一个工程时可以选择「退出后打开」，再自行保存并正常退出当前窗口。
 
 集成版将左右 ⌘ 映射到 Vissim 的 Ctrl，左 ⌥ 对应 Alt。⌘S、⌘O、⌘C、⌘V、⌘Z 取决于当前控件支持的命令；原生菜单提供 ⌘H 隐藏、⌘M 最小化、⌘Q 退出。启动时按目标显示器选择缩放。外接屏幕断开后，助手会尝试将离屏主窗口移回可见区域。跨 1× 与 2× 屏幕时如需调整字体，请保存并退出，在目标屏幕重新打开。
 
 ### 源码入口（旧的实验流程）
 
-GitHub 源码 ZIP 不含集成应用。开发者可[从源码构建 App 和 DMG](build.md)。直接运行源码中的 `Start.command` 或使用 `make app` 生成的基础版，仍有以下依赖：
+GitHub 源码 ZIP 不含预编译应用。开发者可[从源码构建 App 和 DMG](build.zh-CN.md)。直接运行源码中的 `Start.command` 或使用 `make app` 生成的基础版，仍有以下依赖：
 
 1. 在 GitHub 选择 **Code → Download ZIP**，解压。确认来源并检查 `Start.command` 和 `scripts/first-run.sh` 后，在 Finder 双击 **Start.command**。它会打开终端窗口。若 macOS 阻止执行，请按学校的安全策略处理，不要关闭系统安全功能。
 2. 如果「应用程序」中已有本项目的兼容版本，脚本会检查标识与本地签名，再请求正常打开应用。本地签名只能检查完整性。
@@ -31,8 +34,8 @@ GitHub 源码 ZIP 不含集成应用。开发者可[从源码构建 App 和 DMG]
 
 集成版默认使用 DirectX 11 → DXMT 0.81 → Metal。打开工程后，进入「路网编辑器」，点击工具栏的「2D/3D」切换视图，再点击运行。已在本机学生版验证二维全网、三维车辆、60 秒仿真及切回二维。已有集成版退出后打开新 App 即可升级，无需安装 GPTK。尚未在另一台新机上完成验收。基础版仍使用标准 Wine 和 OpenGL。
 
-实验安装目录为 `~/Library/Application Support/Vissim Mac Community`，与旧版分离。若 H: 未被占用，会映射到 `~/PTV Vissim 2025 作业`。请先用副本验证保存和重开，旧版软件可能无法打开 SP16 保存的文件。
+实验安装目录为 `~/Library/Application Support/Vissim Mac Community`，与旧版分离。请先用副本验证保存和重开，旧版软件可能无法打开 SP16 保存的文件。
 
 若异常退出后提示已有任务，确认安装器、Wine 和 Vissim 都已退出，再移除实验目录中的空 `running` 目录。若报签名错误，请通过 [Wibu 官方网站](https://www.wibu.com/us/support/user/downloads-user-software.html) 核查安装。请勿重置许可。报告问题时请先移除序列号、账号、作业和本机路径。
 
-本项目与 PTV Group、Wibu-Systems 无隶属关系。源码授权见 [LICENSE](../LICENSE)。
+本项目与 PTV Group、Wibu-Systems 无隶属关系。源码授权见 [LICENSE](../LICENSE)，第三方声明见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。
