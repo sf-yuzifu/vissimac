@@ -85,6 +85,8 @@ def prepare():
         cfg.write_bytes(original.replace(b'<runtime>',b'<runtime>\r\n    <appDomainManagerAssembly value="LiteStart, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"/>\r\n    <appDomainManagerType value="LiteStart"/>',1))
     for name,value in [('GraphicDriverName','OpenGL 3.0'),('Language1Code','CHI')]:
         sp.run([wine,'reg','add',r'HKCU\Software\PTV AG\VISION\VISSIM\250\Properties','/v',name,'/d',value,'/f'],env=env,check=True)
+    for face in ('Segoe UI','Tahoma','Microsoft Sans Serif','Arial'):
+        sp.run([wine,'reg','add',r'HKCU\Software\Wine\Fonts\Replacements','/v',face,'/d','PingFang SC','/f'],env=env,check=True)
 
 
 if __name__ == '__main__':
