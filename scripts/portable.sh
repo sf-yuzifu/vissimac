@@ -56,6 +56,10 @@ portable_tools() (
     "$VISSIM_7ZIP" i >/dev/null
 )
 
+wine_builtin() {
+    [ -f "$1" ] && [ "$(dd if="$1" bs=1 skip=64 count=16 2>/dev/null)" = 'Wine builtin DLL' ]
+}
+
 portable_vc() (
     set -eu
     local_dir=$(mktemp -d "$WINEPREFIX/drive_c/vc.XXXXXXXX")
@@ -68,6 +72,15 @@ portable_vc() (
         echo "PHASE:正在安装 Microsoft Visual C++ ${id}…"
         verified_download "$id.exe" "$sha" "$url"
         cp "$cache/$id.exe" "$local_dir/$id.exe"
+        # VC2013 MSI may leave Wine's higher-version placeholder in place.
+        if [[ $id == 2013-* ]]; then
+            dir=system32
+            if [[ $id == 2013-x86 ]]; then dir=syswow64; fi
+            for dll in msvcp120 msvcr120 vcomp120; do
+                path="$WINEPREFIX/drive_c/windows/$dir/$dll.dll"
+                if wine_builtin "$path"; then mv "$path" "$local_dir/$dir-$dll.dll"; fi
+            done
+        fi
         "$WINE" "C:\\${local_dir##*/}\\$id.exe" /q /norestart </dev/null || { rc=$?; [ "$rc" = 194 ] || exit "$rc"; }
     done <<'PACKAGES'
 2010-x86 31d32fa39d52cac9a765a43660431f7a127eee784b54b2f5e2af3e2b763a1af8 https://download.microsoft.com/download/5/B/C/5BC5DBB3-652D-4DCE-B14A-475AB85EEF6E/vcredist_x86.exe
@@ -78,8 +91,9 @@ portable_vc() (
 2022-x64 cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b https://download.visualstudio.microsoft.com/download/pr/ced55bd0-7b56-4221-832d-ba87f2f40e8c/CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B/VC_redist.x64.exe
 PACKAGES
     for dir in system32 syswow64; do
-        for dll in msvcr100 msvcr120 msvcp140 vcruntime140; do
-            [ -s "$WINEPREFIX/drive_c/windows/$dir/$dll.dll" ] || exit 23
+        for dll in msvcr100 msvcr120 msvcp120 vcomp120 msvcp140 vcruntime140; do
+            path="$WINEPREFIX/drive_c/windows/$dir/$dll.dll"
+            if [ ! -s "$path" ] || wine_builtin "$path"; then echo "Missing native runtime: $dir/$dll" >&2; exit 23; fi
         done
     done
     "$WINE" winecfg -v win10

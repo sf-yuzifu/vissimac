@@ -24,7 +24,7 @@ class SourceTests(unittest.TestCase):
                 verified_download file bad https://invalid.example || rc=$?
                 [[ $rc == 21 && ! -e "$cache/file" ]]
                 for dir in system32 syswow64; do
-                    for dll in msvcr100 msvcr120 msvcp140 vcruntime140; do
+                    for dll in msvcr100 msvcr120 msvcp120 vcomp120 msvcp140 vcruntime140; do
                         echo test > "$WINEPREFIX/drive_c/windows/$dir/$dll.dll"
                     done
                 done
