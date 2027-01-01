@@ -6,10 +6,13 @@ import shutil
 import subprocess as sp
 import tempfile
 import sys
+import filecmp
 
 root = Path(__file__).resolve().parents[1]
-private = root/'private'
-lab = private/'direct48'
+bundled = (root/'engine').is_dir()
+private = root/('engine' if bundled else 'private')
+lab = Path(os.environ['WINEPREFIX']).parent if bundled else private/'direct48'
+cache = lab/'download' if bundled else private
 prefix = lab/'prefix'
 drive = prefix/'drive_c'
 wine = private/'build-x64/loader/wine'
@@ -17,6 +20,8 @@ env = dict(os.environ, HOME=str(lab), WINEPREFIX=str(prefix), WINEDEBUG='-all',
            WINEDLLPATH='/Applications/Wine Stable.app/Contents/Resources/wine/lib/wine',
            WINEDLLOVERRIDES='winemenubuilder.exe=d;mscoree=n,b', MVK_CONFIG_LOG_LEVEL='0',
            LC_ALL='en_US.UTF-8', LANG='en_US.UTF-8', VISSIM_HAN_FONT='PingFang SC')
+for key in ('WINE','WINESERVER','WINELOADER'):
+    env.pop(key,None)
 
 
 def check(path, sha):
@@ -33,9 +38,9 @@ def prepare():
         raise SystemExit('Install .NET 4.8 in private/direct48/prefix first')
     if prefix.is_symlink() or drive.resolve() != drive:
         raise SystemExit('Unexpected prefix link')
-    setup = private/'Setup_VISSIM_2025.00-16_x64.exe'
+    setup = cache/'Setup_VISSIM_2025.00-16_x64.exe'
     check(setup, 'f6db6d560ebb3b9f63421ace205de392eade1ff1050f6f19477c2c7ca41c6d68')
-    bootstrap = private/'dotNetFx40_Full_x86_x64.exe'
+    bootstrap = cache/'dotNetFx40_Full_x86_x64.exe'
     check(bootstrap, '65e064258f2e418816b304f646ff9e87af101e4c9552ab064bb74d281c38659f')
     app = drive/'Program Files/Vissim2025'
     with tempfile.TemporaryDirectory(dir=lab) as tmp:
@@ -71,6 +76,16 @@ def prepare():
             ('_003_mscoree_dll_x86','syswow64/mscoree.dll','24d1919b63ed444f5c6629626c239ec78a5bb7a3f29b154feea03a6fb8f26148')]:
             check(stage/name,sha)
             (stage/name).replace(drive/'windows'/dest)
+    source_inf = Path(env['WINEDLLPATH']).parents[1]/'share/wine/wine.inf'
+    packaged_inf = wine.parent/'wine.inf'
+    stamp = prefix/'.update-timestamp'
+    # The build tree and installed Wine may ship identical INF data with different mtimes.
+    if (stamp.is_file() and not stamp.is_symlink() and source_inf.exists() and
+            stamp.read_text().strip() == str(int(source_inf.stat().st_mtime)) and
+            filecmp.cmp(source_inf,packaged_inf,shallow=False)):
+        stamp.write_bytes(f'{int(packaged_inf.stat().st_mtime)}\r\n'.encode())
+    sp.run([wine,'cmd','/c','ver'],env=env,check=True,timeout=180)
+    sp.run([private/'build-x64/server/wineserver','-w'],env=env,check=True,timeout=120)
     for module in ('user32','gdiplus'):
         shutil.copyfile(private/f'build-x64/dlls/{module}/x86_64-windows/{module}.dll',drive/f'windows/system32/{module}.dll')
     exe = app/'Exe'
@@ -93,7 +108,7 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['--launch']:
         exe = drive/'Program Files/Vissim2025/Exe'
         check(exe/'VISSIM250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
-        sp.run(['bash',root/'scripts/native.sh',exe,'community-check'],check=True)
+        sp.run(['bash',root/('native.sh' if bundled else 'scripts/native.sh'),exe,'community-check'],check=True)
         sp.run([wine,'VISSIM250.exe'],cwd=exe,env=env,check=True)
     elif len(sys.argv)==1:
         prepare()

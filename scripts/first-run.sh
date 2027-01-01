@@ -6,6 +6,7 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 scripts=$(cd "$(dirname "$0")" && pwd)
 base="$HOME/Library/Application Support/Vissim Mac Community"
+if [ -d "$scripts/engine" ]; then base="$base/Integrated"; fi
 export WINEPREFIX="$base/prefix" WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d'
 wine='/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine'
 setup=Setup_VISSIM_2025.00-16_x64.exe
@@ -62,6 +63,37 @@ fi
 test -x "$wine" || die '未找到 /Applications/Wine Stable.app。'
 export WINE="$wine" WINESERVER="${wine%/*}/wineserver"
 export PATH="${wine%/*}:$PATH"
+if [ -d "$scripts/engine" ]; then
+    [ "$("$wine" --version)" = wine-11.0 ] || die '此版本需要 Wine Stable 11.0。'
+    exe="$WINEPREFIX/drive_c/Program Files/Vissim2025/Exe/VISSIM250.exe"
+    if [ ! -f "$base/.ready" ]; then
+        if ! command -v 7z >/dev/null || ! command -v python3 >/dev/null; then
+            ask '安装需要 Python 3 和 7-Zip，将通过 Homebrew 安装。' '继续'
+            brew install python sevenzip
+        fi
+        ask '请确认你有学生版授权，并已阅读和同意 PTV、Wibu 及 Microsoft 适用许可。将从官方来源获取 SP16 和 .NET 组件，静默安装 .NET 4.8，并打开 VC++ 安装程序。请预留 12 GB。' '同意并安装'
+        cache="$base/download"
+        mkdir -p "$cache"
+        if [ ! -f "$cache/$setup" ] && [ -f "$HOME/Downloads/$setup" ]; then cp "$HOME/Downloads/$setup" "$cache/$setup"; fi
+        echo 'PHASE:正在校验或下载 PTV 官方安装包（约 1.4 GB）…'
+        /bin/bash "$scripts/fetch16.sh" "$cache"
+        fx=dotNetFx40_Full_x86_x64.exe
+        if [ ! -f "$cache/$fx" ]; then
+            curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 900 -o "$cache/$fx.tmp" "https://download.microsoft.com/download/9/5/A/95A9616B-7A37-4AF6-BC36-D6EA96C8DAAE/$fx"
+            mv "$cache/$fx.tmp" "$cache/$fx"
+        fi
+        if [ ! -f "$base/.runtime" ]; then
+            echo 'PHASE:正在安装 .NET 4.8 和 VC++ 运行库，请留意安装窗口…'
+            /bin/bash "$scripts/dotnet48.sh" "$cache"
+            winetricks vcrun2010 vcrun2013 vcrun2022 win10
+            "$WINESERVER" -w
+            touch "$base/.runtime"
+        fi
+        echo 'PHASE:正在部署 Wine 兼容组件、中文资源和首页…'
+        python3 -B "$scripts/tools/prepare_lab.py"
+        touch "$base/.ready"
+    fi
+else
 find_app() {
     exe=''
     if [ -d "$WINEPREFIX/drive_c/Program Files" ]; then
@@ -85,6 +117,7 @@ if [ -z "$exe" ]; then
     "$wine" "$source_exe" || die '官方安装程序未完成。'
     find_app
 fi
+fi
 [ -n "$exe" ] && [ "$(shasum -a 256 < "$exe" | awk '{print $1}')" = "$exe_hash" ] || die '未找到对应的 SP16 主程序，请检查默认安装目录。'
 [ -f "${exe%/*}/uniinstallation.bin" ] || die '请在官方安装器中确认学生版安装选项。'
 if /bin/bash "$scripts/native.sh" "${exe%/*}" community-check; then :; else
@@ -96,6 +129,11 @@ fi
 mkdir -p "$HOME/PTV Vissim 2025 作业"
 drive="$WINEPREFIX/dosdevices/h:"
 if [ ! -e "$drive" ] && [ ! -L "$drive" ]; then ln -s "$HOME/PTV Vissim 2025 作业" "$drive"; fi
+if [ -d "$scripts/engine" ]; then
+    echo 'PHASE:正在启动 PTV Vissim 学生版，请将作业保存至 H: …'
+    python3 -B "$scripts/tools/prepare_lab.py" --launch
+    exit 0
+fi
 if [ ! -f "$base/.configured" ]; then
     key='HKCU\Software\PTV AG\VISION\VISSIM\250\Properties'
     "$wine" reg add "$key" /v GraphicDriverName /d 'OpenGL 3.0' /f

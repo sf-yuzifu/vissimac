@@ -2,7 +2,8 @@ import AppKit
 
 let fm = FileManager.default
 let bundle = Bundle.main
-let base = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Vissim Mac Community")
+let integrated = fm.fileExists(atPath: bundle.resourceURL!.appendingPathComponent("engine").path)
+let base = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Vissim Mac Community" + (integrated ? "/Integrated" : ""))
 let probe = CommandLine.arguments.dropFirst().first == "--preflight"
 let process = Process()
 process.executableURL = URL(fileURLWithPath: "/bin/bash")
@@ -15,6 +16,8 @@ if probe {
 }
 
 let app = NSApplication.shared
+let window = NSWindow(contentRect: NSRect(x:0,y:0,width:500,height:130),styleMask:[.titled,.miniaturizable],backing:.buffered,defer:false)
+let status = NSTextField(wrappingLabelWithString:"正在检查 Wine 和 CodeMeter 服务…")
 func alert(_ title: String, _ message: String) {
     let a = NSAlert()
     a.messageText = title
@@ -36,8 +39,33 @@ do {
     process.standardError = file
     process.standardInput = FileHandle.nullDevice
     process.currentDirectoryURL = base
+    var environment = ProcessInfo.processInfo.environment
+    environment["HOME"] = fm.homeDirectoryForCurrentUser.path
+    process.environment = environment
+    window.title = "PTV Vissim 2025"
+    status.frame = NSRect(x:24,y:58,width:450,height:46)
+    let bar = NSProgressIndicator(frame:NSRect(x:24,y:30,width:450,height:16))
+    bar.isIndeterminate = true
+    bar.startAnimation(nil)
+    window.contentView?.addSubview(status)
+    window.contentView?.addSubview(bar)
+    window.center()
+    window.makeKeyAndOrderFront(nil)
+    let reader = try FileHandle(forReadingFrom:url)
+    let timer = Timer.scheduledTimer(withTimeInterval:0.6,repeats:true) { _ in
+        let text = String(decoding:reader.availableData,as:UTF8.self)
+        for line in text.split(separator:"\n") where line.hasPrefix("PHASE:") {
+            status.stringValue = String(line.dropFirst(6))
+        }
+        if status.stringValue.hasPrefix("正在启动"), NSWorkspace.shared.runningApplications.contains(where: { $0.executableURL?.path.hasPrefix(bundle.bundlePath + "/Contents/Resources/engine/") == true && $0.activationPolicy == .regular }) {
+            window.orderOut(nil)
+        }
+    }
     process.terminationHandler = { p in
         DispatchQueue.main.async {
+            timer.invalidate()
+            try? reader.close()
+            window.orderOut(nil)
             try? file.close()
             if p.terminationStatus != 0 {
                 alert("启动未完成（\(p.terminationStatus)）", "请检查 \(url.path)\n分享日志前请移除账号、路径及许可信息。")
