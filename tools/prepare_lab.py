@@ -215,6 +215,21 @@ def configure_commands():
         sp.run([wine,'reg','add',key,'/v',name,'/d','y','/f'],env=env,check=True,timeout=45)
 
 
+def finish_session():
+    # Keep the installation lock while the private CLR workers wind down.
+    # Never force-stop a server: a separate program may still own a window.
+    for arch in ('32','64'):
+        try:
+            sp.run([wine,'sc','stop','clr_optimization_v4.0.30319_'+arch],env=env,timeout=12)
+        except (OSError,sp.TimeoutExpired):
+            print('CLR stop unavailable: '+arch, file=sys.stderr)
+    try:
+        sp.run([private/'build-x64/server/wineserver','-w'],env=env,check=True,timeout=30)
+        print('Private Wine session closed', flush=True)
+    except (OSError,sp.SubprocessError):
+        print('Private session may still be busy; no processes killed', file=sys.stderr)
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--launch']:
         exe = drive/'Program Files/Vissim2025/Exe'
@@ -231,7 +246,11 @@ if __name__ == '__main__':
                 args.append(network_argument(os.environ['VISSIM_OPEN_NETWORK'],prefix/'dosdevices'))
             except (ValueError,OSError):
                 sys.exit(33)
-        sp.run(args,cwd=exe,env=env,check=True)
+        try:
+            sp.run(args,cwd=exe,env=env,check=True)
+        finally:
+            if bundled:
+                finish_session()
     elif len(sys.argv)==1:
         prepare()
     else:

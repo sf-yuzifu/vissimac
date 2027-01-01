@@ -47,3 +47,15 @@ class NativeDocuments(unittest.TestCase):
                              {'LeftCommandIsCtrl','RightCommandIsCtrl','LeftOptionIsAlt'})
             for c in run.call_args_list:
                 self.assertIn('AppDefaults\\Vissim250.exe\\Mac Driver',c.args[0][3])
+
+    def test_private_exit(self):
+        with patch.object(lab.sp,'run') as run:
+            run.side_effect = [lab.sp.TimeoutExpired('sc',12),None,None]
+            lab.finish_session()
+            calls = run.call_args_list
+            self.assertEqual([c.args[0][1:] for c in calls], [
+                ['sc','stop','clr_optimization_v4.0.30319_32'],
+                ['sc','stop','clr_optimization_v4.0.30319_64'],['-w']])
+            for c in calls:
+                self.assertEqual(c.kwargs['env']['WINEPREFIX'],str(lab.prefix))
+                self.assertLessEqual(c.kwargs['timeout'],30)
