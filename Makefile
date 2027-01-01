@@ -1,4 +1,17 @@
-.PHONY: check app art dmg integrated
+.PHONY: check app art dmg integrated oss-sources source-candidate oss-audit release-check
+
+oss-sources:
+	python3 -B tools/oss_sources.py --fetch
+
+source-candidate:
+	python3 -B tools/oss_sources.py --candidate
+
+oss-audit:
+	python3 -B tools/oss_audit.py
+
+# No publication action or override until all vendor and source holds close.
+release-check:
+	python3 -B tools/oss_audit.py --public
 
 integrated:
 	bash scripts/build-extractor.sh
