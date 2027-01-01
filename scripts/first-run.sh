@@ -10,16 +10,26 @@ wine='/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine'
 setup=Setup_VISSIM_2025.00-16_x64.exe
 expected=f6db6d560ebb3b9f63421ace205de392eade1ff1050f6f19477c2c7ca41c6d68
 exe_hash=987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8
+if [ "${1:-}" = --preflight ]; then
+    exec /bin/bash "$scripts/native.sh" "$HOME" check
+fi
 if [ "${1:-}" = --check ]; then
     test -x "$wine" && command -v winetricks && arch -x86_64 /usr/bin/true || exit 1
     exec /bin/bash "$scripts/native.sh" "$HOME" check
 fi
 ask() {
-    osascript - "$1" "$2" <<'APPLESCRIPT'
+    local reply
+    reply=$(osascript - "$1" "$2" <<'APPLESCRIPT'
 on run argv
-    display dialog (item 1 of argv) with title "Vissim for Mac" buttons {"取消", item 2 of argv} default button 2 cancel button 1
+    try
+        display dialog (item 1 of argv) with title "Vissim for Mac" buttons {"取消", item 2 of argv} default button 2 cancel button 1
+    on error number -128
+        return "cancel"
+    end try
 end run
 APPLESCRIPT
+    ) || exit 1
+    if [ "$reply" = cancel ]; then exit 0; fi
 }
 die() { ask "$1" '关闭' || :; exit 1; }
 [[ $EUID != 0 && $(uname -m) == arm64 ]] || die '请使用 Apple 芯片 Mac 的普通账户运行。'
