@@ -26,6 +26,35 @@ With `ds_store` and `mac_alias` installed in a local Python environment and `Set
 
 ## Component development
 
+### Isolated Student startup test (maintainers only)
+
+This separate OpenGL experiment uses Wine Stable 11.0 libraries, Rosetta, native CodeMeter with an existing Student entitlement, Xcode Command Line Tools, Homebrew bison/llvm/lld, 7z, Winetricks and the extractor below. Use a fresh checkout without spaces in the build path. Keep `private/` local. The default DMG does not deploy this source-built Wine core. Stock Wine 11 exited before opening the editor in the isolated SP16 test.
+
+After reviewing and accepting the applicable vendor terms, put the official SP16 setup and Microsoft's [original .NET 4.0 installer](https://download.microsoft.com/download/9/5/A/95A9616B-7A37-4AF6-BC36-D6EA96C8DAAE/dotNetFx40_Full_x86_x64.exe) in `private/`. Only the two CLR loaders are extracted from 4.0. The .NET 4.8 script downloads and silently installs the runtime. Use a new `private/direct48` directory and run from the repository root:
+
+```sh
+bash scripts/build-extractor.sh
+bash scripts/build-wine-core.sh
+(
+  set -eu
+  mkdir private/direct48
+  export HOME="$PWD/private/direct48" WINEPREFIX="$PWD/private/direct48/prefix"
+  export WINE='/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine'
+  export WINESERVER="${WINE%/*}/wineserver" PATH="${WINE%/*}:$PATH"
+  export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 WINEDLLOVERRIDES='winemenubuilder.exe=d'
+  bash scripts/dotnet48.sh "$HOME/download"
+  winetricks vcrun2010 vcrun2013 vcrun2022 win10
+  "$WINESERVER" -w
+  export WINEDLLPATH="${WINE%/bin/wine}/lib/wine"
+  private/build-x64/loader/wine cmd /c ver
+  private/build-x64/server/wineserver -w
+)
+python3 -B tools/prepare_lab.py
+python3 -B tools/prepare_lab.py --launch
+```
+
+Preparation writes to the lab prefix, including the official SP16 Wibu client, generated language files and a locally compiled LiteStart. It never imports a license. Close the test instance before preparing it again. Test only with disposable files. The development path has no coursework drive setup, Metal deployment, or release signing.
+
 For a local integration test with authorization to use SP16, install CMake, Boost and zstd on the build Mac via Homebrew. Run `bash scripts/build-extractor.sh`, place the official `Setup_VISSIM_2025.00-16_x64.exe` in `private/` (or run `bash scripts/fetch16.sh "$PWD/private"`), then run `python3 -B tools/verify_sp16.py`. Allow about 5 GB of free space. This checks the installer hash, extracts fresh files to a temporary directory, checks the program and Student attachment, regenerates four Chinese files and compares all four hashes. It never imports a license or starts Vissim. The extractor targets the build host and is not bundled in the app. Check dependency licenses and deployment targets before distributing any binaries.
 
 * `compatibility/wine/`: seven patches targeting Wine's `wine-11.0` source (`git apply --check` first). `host.py --help` documents relinking inputs. It expects an already patched x86-64 macOS build tree with loader and driver objects. Rebuilding the driver changes the SHA-256 checked by `scripts/run-wine.sh`; review the new artifact before updating that value.

@@ -1,0 +1,99 @@
+"""Prepare an isolated, authorized SP16 test prefix; no system service installation or activation."""
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess as sp
+import tempfile
+import sys
+
+root = Path(__file__).resolve().parents[1]
+private = root/'private'
+lab = private/'direct48'
+prefix = lab/'prefix'
+drive = prefix/'drive_c'
+wine = private/'build-x64/loader/wine'
+env = dict(os.environ, HOME=str(lab), WINEPREFIX=str(prefix), WINEDEBUG='-all',
+           WINEDLLPATH='/Applications/Wine Stable.app/Contents/Resources/wine/lib/wine',
+           WINEDLLOVERRIDES='winemenubuilder.exe=d;mscoree=n,b', MVK_CONFIG_LOG_LEVEL='0',
+           LC_ALL='en_US.UTF-8', LANG='en_US.UTF-8', VISSIM_HAN_FONT='PingFang SC')
+
+
+def check(path, sha):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1048576), b''):
+            digest.update(block)
+    if digest.hexdigest() != sha:
+        raise SystemExit(f'Wrong file: {path.name}')
+
+
+def prepare():
+    if not (drive/'windows/Microsoft.NET/Framework64/v4.0.30319/clr.dll').is_file():
+        raise SystemExit('Install .NET 4.8 in private/direct48/prefix first')
+    if prefix.is_symlink() or drive.resolve() != drive:
+        raise SystemExit('Unexpected prefix link')
+    setup = private/'Setup_VISSIM_2025.00-16_x64.exe'
+    check(setup, 'f6db6d560ebb3b9f63421ace205de392eade1ff1050f6f19477c2c7ca41c6d68')
+    bootstrap = private/'dotNetFx40_Full_x86_x64.exe'
+    check(bootstrap, '65e064258f2e418816b304f646ff9e87af101e4c9552ab064bb74d281c38659f')
+    app = drive/'Program Files/Vissim2025'
+    with tempfile.TemporaryDirectory(dir=lab) as tmp:
+        stage = Path(tmp)
+        if not app.exists():
+            folder = 'code$GetAppDir$'
+            sp.run([private/'innoextract','-s','-I',folder,'-d',stage,setup],check=True)
+            src = stage/folder
+            sp.run(['python3','-B',root/'localization/localize.py',src,stage/'zh'],check=True)
+            for f in (stage/'zh').iterdir():
+                shutil.copyfile(f,src/'Exe'/f.name)
+            for name, old, new, sha in [
+                ('defaults.layx',b'zoom2D="nan(ind)"',b'zoom2D="1"','f0499c172aadd33cc528056d7efbceb301c12f6f1d5b68d433549a2c4312533b'),
+                ('defaults.inpx',b'<managedLanes writeFile="false"/>',b'','1f3cb090ebd66e351a222394fce5e17b94cee003160b94951b5b9d9f03b5f9d4')]:
+                path = src/'Exe'/name
+                data = path.read_bytes()
+                path.write_bytes(data.replace(old,new) if new else b''.join(line for line in data.splitlines(True) if old not in line))
+                check(path,sha)
+            (src/'Exe/uniinstallation.bin').touch()
+            src.rename(app)
+        def extract(*args):
+            sp.run(['7z','e','-y',*args],cwd=stage,stdout=sp.DEVNULL,check=True)
+        sp.run([private/'innoextract','-s','-I','tmp/Installers/WIBU/CodeMeterRuntime64_910.exe','-d',stage,setup],check=True)
+        client = stage/'tmp/Installers/WIBU/CodeMeterRuntime64_910.exe'
+        check(client,'6361058b5399018db54fdb5cc15d993f2bc2cdd0f1e366fe1252fd93e236ce7d')
+        extract('-tPE',client,'.rsrc/RES_CAB/*.CAB')
+        extract('SETUP_1.CAB','System32/WibuCm64.dll')
+        extract(bootstrap,'netfx_Core.mzz')
+        extract('netfx_Core.mzz','_003_mscoree_dll_*')
+        for name, dest, sha in [
+            ('WibuCm64.dll','system32/WibuCm64.dll','5dbe1550e1fa30fd749aa1939415ab55262d38dab2f8f0cfa2052afdfbb3303c'),
+            ('_003_mscoree_dll_amd64','system32/mscoree.dll','93077039e6606decda91ea85e785227e0aeecf01356f257c35fce1446b0a0c91'),
+            ('_003_mscoree_dll_x86','syswow64/mscoree.dll','24d1919b63ed444f5c6629626c239ec78a5bb7a3f29b154feea03a6fb8f26148')]:
+            check(stage/name,sha)
+            (stage/name).replace(drive/'windows'/dest)
+    for module in ('user32','gdiplus'):
+        shutil.copyfile(private/f'build-x64/dlls/{module}/x86_64-windows/{module}.dll',drive/f'windows/system32/{module}.dll')
+    exe = app/'Exe'
+    check(exe/'VISSIM250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
+    cfg = exe/'VISSIM250.exe.config'
+    original = cfg.read_bytes()
+    if b'appDomainManagerAssembly' not in original:
+        check(cfg,'4598562ad0b56b3733b1a9693f22f43dc1943ce7f37ab7876b90bb7663cd8d1c')
+    shutil.copyfile(root/'compatibility/winforms/LiteStart.cs',drive/'LiteStart.cs')
+    sp.run([wine,r'C:\windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe','/nologo','/target:library','/optimize+',r'/out:C:\Program Files\Vissim2025\Exe\LiteStart.dll',r'C:\LiteStart.cs'],env=env,cwd=drive,check=True)
+    if b'appDomainManagerAssembly' not in original:
+        cfg.write_bytes(original.replace(b'<runtime>',b'<runtime>\r\n    <appDomainManagerAssembly value="LiteStart, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"/>\r\n    <appDomainManagerType value="LiteStart"/>',1))
+    for name,value in [('GraphicDriverName','OpenGL 3.0'),('Language1Code','CHI')]:
+        sp.run([wine,'reg','add',r'HKCU\Software\PTV AG\VISION\VISSIM\250\Properties','/v',name,'/d',value,'/f'],env=env,check=True)
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--launch']:
+        exe = drive/'Program Files/Vissim2025/Exe'
+        check(exe/'VISSIM250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
+        sp.run(['bash',root/'scripts/native.sh',exe,'community-check'],check=True)
+        sp.run([wine,'VISSIM250.exe'],cwd=exe,env=env,check=True)
+    elif len(sys.argv)==1:
+        prepare()
+    else:
+        raise SystemExit('Usage: prepare_lab.py [--launch]')
