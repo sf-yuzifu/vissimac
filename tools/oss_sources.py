@@ -45,6 +45,11 @@ SOURCES = {
 PATCHES = ('ntdll-rosetta-dr-watchpoint', 'user32-setgestureconfig', 'user32-mnemonics',
            'gdiplus-han-font', 'win32u-pingfang', 'private-freetype', 'winemac-surfaces-dock', 'winemac-keys')
 ARCHIVE = ROOT/'private/oss-review/sources.tar'
+APP_INPUTS = ('launcher/Community.swift','packaging/AppIcon.swift','packaging/InstallerArt.swift',
+              'compatibility/winforms/ChineseFonts.cs','compatibility/winforms/LiteStart.cs',
+              'tools/build.py','tools/audit_app.py','tools/dmg.py','tools/prepare_lab.py',
+              'tools/oss_audit.py','tools/smoke.py','scripts/native.sh','scripts/first-run.sh',
+              'scripts/codemeter.sh','scripts/portable.sh','scripts/fetch16.sh','scripts/dotnet48.sh')
 
 
 def sha(path):
@@ -77,7 +82,7 @@ def acquire(cache, entry, fetch):
 def review_files():
     # No recursive checkout export: omit git metadata, installations, artwork,
     # vendor-specific setup, translations, diagnostics and test projects.
-    files = ['LICENSE','docs/oss-build.md','scripts/build-wine-core.sh','scripts/build-extractor.sh',
+    files = ['LICENSE','docs/oss-build.md','scripts/build-wine-core.sh','scripts/build-extractor.sh','scripts/rebuild-dxmt.sh',
              'compatibility/metal/depth.c','compatibility/metal/metal-view.c',
              'tools/oss_sources.py','tools/oss_notices.py','licenses/SHA256SUMS.txt']
     files += ['compatibility/wine/wine-11.0-'+part+'.patch' for part in PATCHES]
@@ -104,9 +109,23 @@ def project(tar, files):
         add(tar, name, data, name.endswith('.sh'))
 
 
-def generate(fetch=False, candidate=False):
+def generate(fetch=False, candidate=False, image=None):
     check(ROOT/'licenses')
+    if image:
+        if candidate or not re.fullmatch('[0-9a-f]{64}',image):
+            raise ValueError('Expected a reviewed image SHA-256')
+        if __package__:
+            from .oss_audit import inspect_image, IMAGE
+        else:
+            from oss_audit import inspect_image, IMAGE
+        if sha(IMAGE) != image:
+            raise ValueError('Wrong image')
+        digest, app_info, contents = inspect_image()
+        if digest != image or app_info.get('VissimLocalTranslations') is not False:
+            raise ValueError('Only stock language builds are covered')
     dest = ARCHIVE.with_name('source-candidate.tar') if candidate else ARCHIVE
+    if image:
+        dest = ARCHIVE.with_name('sources-'+image+'.tar')
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as td:
         tmp = Path(td)/dest.name
@@ -127,7 +146,13 @@ def generate(fetch=False, candidate=False):
                         with src.open('rb') as fp:
                             tar.addfile(info,fp)
                 # Optional packaging references exist only in the full checkout.
-                if (ROOT/'tools/build.py').exists():
+                if image:
+                    project(tar,APP_INPUTS)
+                    add(tar,'packaging/Interchange.jpg',(ROOT/'packaging/Interchange.jpg').read_bytes())
+                    record = dict(image=image,build=app_info['CFBundleVersion'],privateReviewOnly=True,
+                                  files={n:v[0] for n,v in contents.items()})
+                    add(tar,'image.json',json.dumps(record,sort_keys=True,indent=2).encode())
+                elif (ROOT/'tools/build.py').exists():
                     project(tar,['tools/build.py','tools/audit_app.py'])
             add(tar,'sources.json',json.dumps(SOURCES,indent=2,sort_keys=True).encode())
         digest = sha(tmp)
@@ -141,4 +166,5 @@ if __name__ == '__main__':
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--fetch',action='store_true')
     group.add_argument('--candidate',action='store_true')
+    parser.add_argument('--image',help='Bind private review sources to this default integrated DMG SHA-256')
     generate(**vars(parser.parse_args()))
