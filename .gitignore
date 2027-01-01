@@ -18,9 +18,6 @@
 !/launcher/*.swift
 !/packaging/*.swift
 !/packaging/Interchange.jpg
-!/packaging/AppIcon.jpg
-!/localization/*.py
-!/localization/zh-*.txt
 !/tests/*.py
 !/.github/workflows/*.yml
 /build/

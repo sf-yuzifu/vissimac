@@ -10,7 +10,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: make check art source-candidate
+      - run: make history-check check art source-candidate
       - name: Build from checkout without an installed wrapper
         run: |
           test "$(uname -m)" = arm64
