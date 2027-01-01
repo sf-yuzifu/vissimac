@@ -108,7 +108,7 @@ def sync_inf():
 
 def configure(app):
     exe = app/'Exe'
-    check(exe/'VISSIM250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
+    check(exe/'Vissim250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
     cfg = exe/'VISSIM250.exe.config'
     original = cfg.read_bytes()
     if b'appDomainManagerAssembly' not in original:
@@ -191,13 +191,13 @@ def enable_metal(exe):
 if __name__ == '__main__':
     if sys.argv[1:] == ['--launch']:
         exe = drive/'Program Files/Vissim2025/Exe'
-        check(exe/'VISSIM250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
+        check(exe/'Vissim250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
         sp.run(['bash',root/('native.sh' if bundled else 'scripts/native.sh'),exe,'community-check'],check=True)
         if bundled:
             sync_inf()
             update_ui(exe)
             enable_metal(exe)
-        args = [wine,'VISSIM250.exe']
+        args = [wine,'Vissim250.exe']
         if bundled and os.environ.get('VISSIM_OPEN_NETWORK'):
             network = Path(os.environ['VISSIM_OPEN_NETWORK']).resolve(strict=True)
             work = (prefix/'dosdevices/h:').resolve(strict=True)

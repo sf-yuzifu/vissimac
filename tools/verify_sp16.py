@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(dir=private, prefix='SP16 验证 ') as tmp:
     folder = 'code$GetAppDir$'
     sp.run([private/'innoextract', '-s', '-I', folder, '-d', tmp, setup], check=True)
     app = Path(tmp) / folder
-    verify(app/'Exe/VISSIM250.exe', '987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
+    verify(app/'Exe/Vissim250.exe', '987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
     verify(app/'Exe/VissimStudent.WibuCmRaU', '99d7025ba0eb3ea511d44ac1cf8fcdd8d90bd07a69c01419b69c824a9a0a3075')
     out = Path(tmp) / 'zh'
     sp.run(['python3', '-B', root/'localization/localize.py', app, out], check=True)

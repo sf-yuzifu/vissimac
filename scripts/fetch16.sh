@@ -18,7 +18,7 @@ if [ "${2:-}" = part ]; then
     if [ -f "$f.part" ] && [ "$(stat -f %z "$f.part")" = "$len" ]; then echo "$len"; exit 0; fi
     for delay in 0 3 10; do
         sleep "$delay"
-        if curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 300 --speed-limit 2048 --speed-time 40 \
+        if curl -q -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 300 --speed-limit 2048 --speed-time 40 \
             --max-filesize "$len" --range "$a-$b" -D "$f.headers" -o "$f.tmp" "$url" && \
             grep -Eiq "^Content-Range: bytes $a-$b/$size[[:space:]]*$" "$f.headers" && [ "$(stat -f %z "$f.tmp")" = "$len" ]; then
             mv "$f.tmp" "$f.part"; rm -f "$f.headers"; echo "$len"; exit 0

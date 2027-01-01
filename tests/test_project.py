@@ -9,6 +9,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceTests(unittest.TestCase):
+    def test_deployment_audit(self):
+        from tools.audit_app import check_commands
+        stub = 'Load command 0\n cmd LC_BUILD_VERSION\n minos 15.0\nLoad command 1\n cmd LC_LOAD_DYLIB\n name @rpath/ntdll.so (offset 24)\n'
+        def check(data):
+            return check_commands('driver',data,(15,0),{'ntdll.so'})
+        self.assertEqual(check(stub),'15.0')
+        for data in (stub.replace('15.0','27.3'),stub.replace('ntdll.so','missing.so'),
+                     stub.replace('@rpath','/opt/homebrew/lib'),
+                     stub+'Load command 2\n cmd LC_RPATH\n path /tmp/build (offset 12)\n'):
+            with self.assertRaises(ValueError):
+                check(data)
+
     def test_metal_overlay(self):
         from unittest.mock import patch
         from tools import prepare_lab as lab, build
@@ -146,6 +158,7 @@ osascript() { echo "$2" > "$HOME/dialog"; echo cancel; }
                 base="$HOME/自动 安装"
                 portable_paths
                 [[ $PATH == /usr/bin:/bin:/usr/sbin:/sbin && -z ${PYTHONHOME:-} ]]
+                [[ -z ${WINEPATH:-}${WINELOADERNOEXEC:-}${PERL5LIB:-}${CDPATH:-} ]]
                 [[ $WINE == "$base/"* && $python == "$base/"* && $VISSIM_7ZIP == "$base/"* ]]
                 export WINEPREFIX="$base/prefix"
                 mkdir -p "$cache" "$WINEPREFIX/drive_c/windows/"{system32,syswow64}
@@ -163,7 +176,8 @@ osascript() { echo "$2" > "$HOME/dialog"; echo cancel; }
                 portable_vc
             '''
             result = sp.check_output(['/bin/bash','-eu','-c',script,'test',ROOT/'scripts/portable.sh'],
-                                     env=dict(HOME=d, LC_ALL='en_US.UTF-8', PYTHONHOME='/invalid'),text=True)
+                                     env=dict(HOME=d, LC_ALL='en_US.UTF-8', PYTHONHOME='/invalid', WINEPATH='/invalid',
+                                              WINELOADERNOEXEC='1', PERL5LIB='/invalid', CDPATH='/invalid'),text=True)
             self.assertEqual(result.count('PHASE:'),6)
 
     def test_run_record(self):

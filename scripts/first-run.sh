@@ -2,7 +2,7 @@
 # Independent, experimental route for Macs without the packaged Metal edition.
 set -euo pipefail
 umask 077
-export PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 scripts=$(cd "$(dirname "$0")" && pwd)
 base="$HOME/Library/Application Support/Vissim Mac Community"
@@ -10,6 +10,8 @@ if [ -d "$scripts/engine" ]; then
     base="$base/Integrated"
     source "$scripts/portable.sh"
     portable_paths
+else
+    export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 fi
 export WINEPREFIX="$base/prefix" WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d'
 wine='/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine'
@@ -85,7 +87,7 @@ export WINE="$wine" WINESERVER="${wine%/*}/wineserver"
 export PATH="${wine%/*}:$PATH"
 fi
 if [ -d "$scripts/engine" ]; then
-    exe="$WINEPREFIX/drive_c/Program Files/Vissim2025/Exe/VISSIM250.exe"
+    exe="$WINEPREFIX/drive_c/Program Files/Vissim2025/Exe/Vissim250.exe"
     if [ ! -f "$base/.ready" ] || [ ! -d "$tools" ]; then
         ask '请确认你有学生版使用资格，并已阅读和同意 PTV、Wibu 和 Microsoft 的适用条款。将下载 Wine、Python、7-Zip、PTV SP16 与微软组件，在应用专用目录静默安装 .NET 和 VC++。首次安装请预留 12 GB。' '同意并安装'
     fi

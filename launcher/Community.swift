@@ -8,6 +8,16 @@ let base = home.appendingPathComponent("Library/Application Support/Vissim Mac C
 let probe = CommandLine.arguments.dropFirst().first == "--preflight"
 let process = Process()
 process.executableURL = URL(fileURLWithPath: "/bin/bash")
+var launchEnvironment = ProcessInfo.processInfo.environment
+if integrated {
+    // Bash reads BASH_ENV before the first line of first-run.sh.
+    for key in ["BASH_ENV", "ENV", "CDPATH", "SHELLOPTS", "BASHOPTS", "PERL5OPT", "PERL5LIB"] {
+        launchEnvironment.removeValue(forKey:key)
+    }
+    launchEnvironment["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+    launchEnvironment["HOME"] = home.path
+    process.environment = launchEnvironment
+}
 guard let script = bundle.url(forResource: "first-run", withExtension: "sh") else { exit(127) }
 process.arguments = [script.path] + (probe ? ["--preflight"] : [])
 if probe {
@@ -40,7 +50,7 @@ do {
     process.standardError = file
     process.standardInput = FileHandle.nullDevice
     process.currentDirectoryURL = base
-    var environment = ProcessInfo.processInfo.environment
+    var environment = launchEnvironment
     environment["HOME"] = home.path
     if integrated, let primary = NSScreen.screens.first {
         let screens = NSScreen.screens

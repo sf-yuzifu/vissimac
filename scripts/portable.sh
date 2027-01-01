@@ -3,7 +3,9 @@
 # the pinned packages are verified. No global package manager or shell profile.
 portable_paths() {
     export PATH=/usr/bin:/bin:/usr/sbin:/sbin
-    unset PYTHONPATH PYTHONHOME WINELOADER WINEDLLPATH WINEARCH
+    unset PYTHONPATH PYTHONHOME WINELOADER WINEDLLPATH WINEARCH WINELOADERNOEXEC WINEPATH
+    unset DYLD_LIBRARY_PATH DYLD_FRAMEWORK_PATH DYLD_FALLBACK_LIBRARY_PATH DYLD_INSERT_LIBRARIES
+    unset PERL5LIB PERL5OPT BASH_ENV ENV CDPATH
     export PYTHONNOUSERSITE=1 MVK_CONFIG_LOG_LEVEL=0
     cache="$base/download"
     tools="$base/tools-11.0-1"
@@ -25,7 +27,7 @@ verified_download() {
     [ ! -L "$file" ] || return 21
     if [ -f "$file" ] && [ "$(shasum -a 256 < "$file" | awk '{print $1}')" = "$sha" ]; then return 0; fi
     tmp=$(mktemp "$cache/part.XXXXXXXX") || return 27
-    if ! curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 25 --max-time 1200 --retry 3 --retry-all-errors -o "$tmp" "$url"; then
+    if ! curl -q -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 25 --max-time 1200 --retry 3 --retry-all-errors -o "$tmp" "$url"; then
         rm -f "$tmp"; echo "Download failed: $name" >&2; return 27
     fi
     if [ "$(shasum -a 256 < "$tmp" | awk '{print $1}')" != "$sha" ]; then
