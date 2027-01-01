@@ -24,6 +24,12 @@ Only `python3 tools/build.py --source '/path/to/PTV Vissim 2025.app'` requires a
 
 With `ds_store` and `mac_alias` installed in a local Python environment and `SetFile` available, `python3 tools/dmg.py` creates a private test image. Keep the entire `build/` directory out of releases. `make app` does not rebuild Wine, Microsoft or Wibu components from source.
 
+## Integrated GUI build (private testing)
+
+Use `make integrated` instead of `make app` in a fresh build directory, then `make dmg` and `python3 tools/smoke.py` in the packaging environment above. This target builds the extractor and Wine components described below and packages their required files, including dereferenced Wine NLS data. It uses the same app name as the previous builds. Keep it in a separate folder.
+
+The integrated app still requires Wine Stable **11.0**, Python 3, 7-Zip, Rosetta, Winetricks and macOS CodeMeter. It uses `~/Library/Application Support/Vissim Mac Community/Integrated`, downloads the signed-vendor inputs locally and asks for consent before setup and any license import. It maps `~/PTV Vissim 2025 作业` to H:. The launcher executable accepts an absolute path to an existing `.inpx` inside that folder. For interactive use, open the file via the toolbar and select the network editor tab. This build uses OpenGL. It has no Developer ID signature or notarization. Do not distribute the local image.
+
 ## Component development
 
 ### Isolated Student startup test (maintainers only)
