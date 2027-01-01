@@ -1,6 +1,6 @@
 <div align="center">
 
-# vissimac
+<h1><img src="packaging/vissimac-icon.svg" alt="VissiMac icon" width="48" height="48" align="absmiddle" />&nbsp;vissimac</h1>
 
 **让 Apple 芯片 Mac 顺滑跑通交通微观仿真作业**
 

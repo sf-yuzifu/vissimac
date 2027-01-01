@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="VissiMac icon">
+  <defs>
+    <path id="tile" d="M 394 100 L 630 100 C 760 100 820 106 869 155 C 918 204 924 264 924 394 L 924 630 C 924 760 918 820 869 869 C 820 918 760 924 630 924 L 394 924 C 264 924 204 918 155 869 C 106 820 100 760 100 630 L 100 394 C 100 264 106 204 155 155 C 204 106 264 100 394 100 Z"/>
+    <clipPath id="tileClip"><use href="#tile"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff5c5e"/>
+      <stop offset="50%" stop-color="#ff303d"/>
+      <stop offset="100%" stop-color="#e00627"/>
+    </linearGradient>
+    <linearGradient id="signalGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#fff8f8"/>
+      <stop offset="100%" stop-color="#ffd6d8"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.82"/>
+      <stop offset="35%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="70%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.48"/>
+    </linearGradient>
+    <filter id="tileShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.24"/>
+    </filter>
+    <filter id="signalShadow" x="-20%" y="-10%" width="140%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#7f0010" flood-opacity="0.34"/>
+    </filter>
+    <mask id="lenses">
+      <rect x="0" y="0" width="1024" height="1024" fill="#ffffff"/>
+      <circle cx="512" cy="350" r="64" fill="#000000"/>
+      <circle cx="512" cy="512" r="64" fill="#000000"/>
+      <circle cx="512" cy="674" r="64" fill="#000000"/>
+    </mask>
+  </defs>
+  <use href="#tile" fill="url(#bg)" filter="url(#tileShadow)"/>
+  <g filter="url(#signalShadow)">
+    <rect x="388" y="234" width="248" height="556" rx="72" ry="72" fill="url(#signalGrad)" mask="url(#lenses)"/>
+  </g>
+  <circle cx="512" cy="674" r="47" fill="#ffffff"/>
+  <use href="#tile" fill="none" stroke="url(#rim)" stroke-width="15" clip-path="url(#tileClip)"/>
+</svg>

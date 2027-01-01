@@ -18,6 +18,7 @@
 !/launcher/*.swift
 !/packaging/*.swift
 !/packaging/Interchange.jpg
+!/packaging/vissimac-icon.svg
 !/tests/*.py
 !/.github/workflows/*.yml
 /build/
