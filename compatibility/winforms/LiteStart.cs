@@ -39,6 +39,18 @@ public sealed class LiteStart : AppDomainManager {
                         Watch(f);
                         if (Environment.GetEnvironmentVariable("VISSIM_FIT_NETWORK")=="1") FitOnOpen(f);
                         Position(f);
+                        // A startup .layx may restore old 1x bounds after the first
+                        // placement. Recheck once after the network title appears.
+                        if (!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("VISSIM_TARGET_CENTER")) &&
+                            f.Text.IndexOf(".inpx - ",StringComparison.OrdinalIgnoreCase)<0) {
+                            EventHandler loaded=null;
+                            loaded=delegate {
+                                if(f.Text.IndexOf(".inpx - ",StringComparison.OrdinalIgnoreCase)<0) return;
+                                f.TextChanged-=loaded;
+                                Position(f);
+                            };
+                            f.TextChanged+=loaded;
+                        }
                         MonitorScreens(f);
                     } catch(Exception ex) { Log(ex.Message); }
                 });
@@ -139,7 +151,7 @@ public sealed class LiteStart : AppDomainManager {
                     f.WindowState=FormWindowState.Normal;
                     int w=Math.Min(a.Width,f.Width), h=Math.Min(a.Height,f.Height);
                     f.Bounds=new Rectangle(a.Left+(a.Width-w)/2,a.Top+(a.Height-h)/2,w,h);
-                    if(max) f.WindowState=FormWindowState.Maximized;
+                    if(max || w<Math.Min(960,a.Width*2/3)) f.WindowState=FormWindowState.Maximized;
                     Log("placed "+f.Bounds);return;
                 }
             } catch(Exception ex) {Log("display: "+ex.Message);}
