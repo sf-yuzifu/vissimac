@@ -1,0 +1,86 @@
+#!/bin/bash
+# Independent, experimental route for Macs without the packaged Metal edition.
+set -euo pipefail
+umask 077
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin
+scripts=$(cd "$(dirname "$0")" && pwd)
+base="$HOME/Library/Application Support/Vissim Mac Community"
+export WINEPREFIX="$base/prefix" WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d'
+wine='/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine'
+setup=Setup_VISSIM_2025.00-16_x64.exe
+expected=f6db6d560ebb3b9f63421ace205de392eade1ff1050f6f19477c2c7ca41c6d68
+exe_hash=987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8
+if [ "${1:-}" = --check ]; then
+    test -x "$wine" && command -v winetricks && arch -x86_64 /usr/bin/true || exit 1
+    exec /bin/bash "$scripts/native.sh" "$HOME" check
+fi
+ask() {
+    osascript - "$1" "$2" <<'APPLESCRIPT'
+on run argv
+    display dialog (item 1 of argv) with title "Vissim for Mac" buttons {"取消", item 2 of argv} default button 2 cancel button 1
+end run
+APPLESCRIPT
+}
+die() { ask "$1" '关闭' || :; exit 1; }
+[[ $EUID != 0 && $(uname -m) == arm64 ]] || die '请使用 Apple 芯片 Mac 的普通账户运行。'
+if ! arch -x86_64 /usr/bin/true; then
+    ask '需要 Rosetta。请阅读并按 Apple 提示安装，完成后重新打开。' '请求安装'
+    exec /usr/sbin/softwareupdate --install-rosetta
+fi
+test ! -L "$base" && test ! -L "$WINEPREFIX" || die '运行目录不能是符号链接。'
+mkdir -p "$base"
+mkdir "$base/running" 2>/dev/null || die '已有安装或运行任务。若上次异常退出，请先查看 README。'
+trap 'rmdir "$base/running"' EXIT
+if /bin/bash "$scripts/native.sh" "$base" check; then :; else
+    rc=$?
+    [ "$rc" = 40 ] || die "CodeMeter 检查失败（$rc）。请检查本机服务，不要重置许可。"
+    ask '需要 macOS CodeMeter。将从 Wibu 下载并验证官方安装器。安装完成后请重新打开。' '下载并安装'
+    /bin/bash "$scripts/codemeter.sh" "$base" || die '无法校验或打开安装器，请从 Wibu 官网安装 macOS Runtime。'
+    exit 0
+fi
+if [ ! -x "$wine" ] || ! command -v winetricks >/dev/null; then
+    if ! command -v brew >/dev/null; then
+        ask '实验安装需要 Homebrew 管理 Wine 和 Winetricks。请按官网说明安装后重新打开。' '打开 Homebrew 官网'
+        open https://brew.sh/; exit 0
+    fi
+    ask '将使用 Homebrew 安装缺少的 Wine Stable 和 Winetricks。实验路径使用 OpenGL，未通过全新设备验收。' '继续'
+    if [ ! -x "$wine" ]; then brew install --cask wine-stable; fi
+    if ! command -v winetricks >/dev/null; then brew install winetricks; fi
+fi
+test -x "$wine" || die '未找到 /Applications/Wine Stable.app。'
+export WINE="$wine" WINESERVER="${wine%/*}/wineserver"
+export PATH="${wine%/*}:$PATH"
+find_app() {
+    exe=''
+    if [ -d "$WINEPREFIX/drive_c/Program Files" ]; then
+        exe=$(find "$WINEPREFIX/drive_c/Program Files" -type f -iname VISSIM250.exe -print -quit)
+    fi
+}
+find_app
+if [ -z "$exe" ]; then
+    ask '此为实验性 OpenGL 安装。请确认你有学生版使用资格。将下载官方 SP16（约 1.4 GB）和 Microsoft 运行库。请预留 10 GB，按各厂商提示安装，选择学生版并使用默认目录。已有 EXE 可放在「下载」目录。' '继续'
+    mkdir -p "$base/download"
+    source_exe="$HOME/Downloads/$setup"
+    if [ ! -f "$source_exe" ]; then
+        /bin/bash "$scripts/fetch16.sh" "$base/download" || die 'PTV 下载失败。请重试或将官方 SP16 安装程序放入「下载」。'
+        source_exe="$base/download/$setup"
+    fi
+    [ "$(shasum -a 256 < "$source_exe" | awk '{print $1}')" = "$expected" ] || die 'SP16 安装文件校验失败。'
+    winetricks dotnet48 vcrun2010 vcrun2013 vcrun2022 win10 || die 'Microsoft 运行库安装未完成。请查看终端输出。'
+    "$wine" "$source_exe" || die '官方安装程序未完成。'
+    find_app
+fi
+[ -n "$exe" ] && [ "$(shasum -a 256 < "$exe" | awk '{print $1}')" = "$exe_hash" ] || die '未找到对应的 SP16 主程序，请检查默认安装目录。'
+[ -f "${exe%/*}/uniinstallation.bin" ] || die '请在官方安装器中确认学生版安装选项。'
+mkdir -p "$HOME/PTV Vissim 2025 作业"
+drive="$WINEPREFIX/dosdevices/h:"
+if [ ! -e "$drive" ] && [ ! -L "$drive" ]; then ln -s "$HOME/PTV Vissim 2025 作业" "$drive"; fi
+if [ ! -f "$base/.configured" ]; then
+    key='HKCU\Software\PTV AG\VISION\VISSIM\250\Properties'
+    "$wine" reg add "$key" /v GraphicDriverName /d 'OpenGL 3.0' /f
+    "$wine" reg add "$key" /v Language1Code /d CHI /f
+    "$wine" reg add 'HKCU\Software\Wine\AppDefaults\VISSIM250.exe\Mac Driver' /v LeftCommandIsCtrl /d y /f
+    touch "$base/.configured"
+fi
+cd "${exe%/*}"
+"$wine" "$exe"
