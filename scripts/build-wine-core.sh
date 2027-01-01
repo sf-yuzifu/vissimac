@@ -2,6 +2,7 @@
 # Development only: run from the build tree with Wine Stable 11.0 libraries.
 set -euo pipefail
 umask 077
+export MACOSX_DEPLOYMENT_TARGET=15.0
 cd "$(dirname "$0")/.."
 root=$PWD
 mkdir -p private
@@ -34,11 +35,13 @@ fi
 # by the verified Wine archive and loaded from its private path at runtime.
 ft=$(brew --prefix freetype)/include/freetype2
 test -f "$ft/ft2build.h"
-make -j5 CFLAGS="-O2 -I$ft -DHAVE_FT2BUILD_H -DSONAME_LIBFREETYPE=\\\"libfreetype.6.dylib\\\"" dlls/win32u/all
-make -j5 loader/wine server/wineserver dlls/ntdll/ntdll.so dlls/ntdll/x86_64-windows/ntdll.dll \
+flags="-O2 -g0 -ffile-prefix-map=$root=. -fdebug-prefix-map=$root=."
+wine_make() { make -j5 CFLAGS="$flags" x86_64_CFLAGS="$flags" "$@"; }
+wine_make CFLAGS="$flags -I$ft -DHAVE_FT2BUILD_H -DSONAME_LIBFREETYPE=\\\"libfreetype.6.dylib\\\"" dlls/win32u/all
+wine_make loader/wine server/wineserver dlls/ntdll/ntdll.so dlls/ntdll/x86_64-windows/ntdll.dll \
     nls/all loader/wine.inf dlls/apisetschema/all dlls/user32/x86_64-windows/user32.dll \
     dlls/gdiplus/x86_64-windows/gdiplus.dll
-make -j5 dlls/winemac.drv/all include/d3d11.h dlls/user32/x86_64-windows/libuser32.a
+wine_make dlls/winemac.drv/all include/d3d11.h dlls/user32/x86_64-windows/libuser32.a
 metal=$root/compatibility/metal
 /usr/bin/clang -arch x86_64 -Iinclude -I"$src/include" -I"$src/dlls/winemac.drv" \
     -D__WINESRC__ -DWINE_UNIX_LIB -fvisibility=hidden -fno-strict-aliasing -fPIC -O2 \

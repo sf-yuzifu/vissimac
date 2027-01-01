@@ -133,6 +133,7 @@ def build(source, output, integrated=False):
         (contents / 'MacOS').mkdir(parents=True)
         info = legacy(source, contents) if source else independent(contents)
         if integrated:
+            info['LSMinimumSystemVersion'] = '15.0'
             bundle_core(resources)
         info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='6')
         (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
@@ -145,6 +146,8 @@ def build(source, output, integrated=False):
             run('swiftc', '-O', '-target', 'arm64-apple-macos14', ROOT / 'launcher' / (name + '.swift'), '-o', contents / target)
         run('codesign', '--force', '--sign', '-', app)
         run('codesign', '--verify', '--deep', '--strict', app)
+        if integrated:
+            run('python3','-B',ROOT/'tools/audit_app.py',app)
         app.rename(output)
     print(output)
 

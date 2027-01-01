@@ -30,6 +30,8 @@ with tempfile.TemporaryDirectory(dir=build) as d:
     res = contents/'Resources'
     if (res/'engine').is_dir():
         expected.update(('engine','tools','localization','compatibility','portable.sh'))
+        from audit_app import audit
+        audit(target)
         metal = res/'engine/metal'
         for name in ('DXMT.txt','d3d11.dll','x86_64-unix/winemac.so','x86_64-unix/winemetal.so',
                      'x86_64-windows/dxgi.dll','x86_64-windows/dxmt11.dll','x86_64-windows/winemetal.dll',
