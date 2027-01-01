@@ -65,7 +65,8 @@ def bundle_core(resources):
     core = ROOT/'private/build-x64'
     payload = resources/'engine'
     files = ['loader/wine', 'loader/wine.inf', 'server/wineserver', 'dlls/ntdll/ntdll.so']
-    files += [f'dlls/{m}/x86_64-windows/{m}.dll' for m in ['ntdll','apisetschema','user32','gdiplus']]
+    files += ['dlls/win32u/win32u.so']
+    files += [f'dlls/{m}/x86_64-windows/{m}.dll' for m in ['ntdll','apisetschema','user32','gdiplus','win32u']]
     files += [str(f.relative_to(core)) for f in (core/'nls').glob('*.nls')]
     if 'nls/l_intl.nls' not in files:
         raise SystemExit('Build the Wine core first')
@@ -74,12 +75,12 @@ def bundle_core(resources):
         dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copy(core/name,dest)
     shutil.copy(ROOT/'private/innoextract',payload/'innoextract')
-    for name in ['tools/prepare_lab.py','compatibility/winforms/LiteStart.cs',
+    for name in ['tools/prepare_lab.py','compatibility/winforms/LiteStart.cs','compatibility/winforms/ChineseFonts.cs',
                  'localization/localize.py','localization/zh_terms.py','localization/zh-sp16.txt','localization/zh-ui.txt']:
         dest = resources/name
         dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(ROOT/name,dest)
-    for path in ['innoextract','build-x64/loader/wine','build-x64/server/wineserver','build-x64/dlls/ntdll/ntdll.so']:
+    for path in ['innoextract','build-x64/loader/wine','build-x64/server/wineserver','build-x64/dlls/ntdll/ntdll.so','build-x64/dlls/win32u/win32u.so']:
         run('codesign','--force','--sign','-',payload/path)
 
 
