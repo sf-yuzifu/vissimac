@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(dir=build) as d:
     contents = target / 'Contents'
     if plistlib.loads((contents / 'Info.plist').read_bytes())['CFBundleIdentifier'] != 'local.vissim2025.student.community':
         raise SystemExit('Expected the standalone build')
-    expected = {'native.sh', 'first-run.sh', 'codemeter.sh', 'fetch16.sh', 'LICENSE', 'Vissim.icns'}
+    expected = {'native.sh', 'first-run.sh', 'dotnet48.sh', 'codemeter.sh', 'fetch16.sh', 'LICENSE', 'Vissim.icns'}
     if {p.name for p in (contents / 'Resources').iterdir()} != expected:
         raise SystemExit('Unexpected resources')
     result = sp.run([contents / 'MacOS/VissimLauncher', '--preflight'], cwd=home,

@@ -72,7 +72,7 @@ def build(source, output):
         info = legacy(source, contents) if source else independent(contents)
         info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='6')
         (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
-        for name in ['native', 'codemeter', 'fetch16'] + (['install', 'run-wine'] if source else ['first-run']):
+        for name in ['native', 'codemeter', 'fetch16'] + (['install', 'run-wine'] if source else ['first-run', 'dotnet48']):
             script = ROOT / 'scripts' / (name + '.sh')
             run('/bin/bash', '-n', script)
             shutil.copyfile(script, resources / script.name)

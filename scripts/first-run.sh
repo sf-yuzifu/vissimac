@@ -78,7 +78,10 @@ if [ -z "$exe" ]; then
         source_exe="$base/download/$setup"
     fi
     [ "$(shasum -a 256 < "$source_exe" | awk '{print $1}')" = "$expected" ] || die 'SP16 安装文件校验失败。'
-    winetricks dotnet48 vcrun2010 vcrun2013 vcrun2022 win10 || die 'Microsoft 运行库安装未完成。请查看终端输出。'
+    ask '将从 Microsoft 下载并静默安装 .NET Framework 4.8。请先阅读 https://www.microsoft.com/en-us/UseTerms ，仅在同意适用许可条款后继续。' '同意并安装'
+    /bin/bash "$scripts/dotnet48.sh" "$base/download" || die '.NET 4.8 安装或验证失败。请检查安装目录的 prefix/drive_c/install48.log.html。'
+    winetricks vcrun2010 vcrun2013 vcrun2022 win10 || die 'Microsoft VC++ 运行库安装未完成。请查看启动日志。'
+    export WINEDLLOVERRIDES='winemenubuilder.exe=d;mscoree=n,b'
     "$wine" "$source_exe" || die '官方安装程序未完成。'
     find_app
 fi
@@ -101,4 +104,5 @@ if [ ! -f "$base/.configured" ]; then
     touch "$base/.configured"
 fi
 cd "${exe%/*}"
+export WINEDLLOVERRIDES='winemenubuilder.exe=d;mscoree=n,b'
 "$wine" "$exe"

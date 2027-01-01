@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+import os
 import subprocess as sp
 import tempfile
 import unittest
@@ -8,6 +9,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceTests(unittest.TestCase):
+    def test_dotnet_rejects_corrupt_cache_before_wine(self):
+        with tempfile.TemporaryDirectory() as d:
+            cache = Path(d) / '下载 测试'
+            cache.mkdir()
+            (cache/'ndp48-x86-x64-allos-enu.exe').write_bytes(b'incomplete')
+            prefix = Path(d)/'prefix'
+            env = dict(os.environ, WINE='/nonexistent/wine', WINEPREFIX=str(prefix))
+            result = sp.run(['/bin/bash', ROOT/'scripts/dotnet48.sh', cache], env=env)
+            self.assertEqual(result.returncode, 21)
+            self.assertFalse(prefix.exists())
+
     def test_scripts(self):
         for f in [ROOT/'Start.command', *(ROOT/'scripts').glob('*.sh')]:
             sp.run(['/bin/bash', '-n', f], check=True)
