@@ -35,7 +35,7 @@ def independent(contents):
     icons = contents.parent.parent / 'Vissim.iconset'
     icons.mkdir()
     square = icons.parent / 'square.png'
-    run('swift',ROOT/'packaging/AppIcon.swift',ROOT/'packaging/AppIcon.jpg',square)
+    run('swift',ROOT/'packaging/AppIcon.swift',square)
     for size in (16, 32, 128, 256, 512):
         for scale, suffix in ((1, ''), (2, '@2x')):
             run('sips', '-Z', str(size * scale), square, '--out', icons / f'icon_{size}x{size}{suffix}.png')
@@ -150,7 +150,7 @@ def build(source, output, integrated=False):
             info['LSMinimumSystemVersion'] = '15.0'
             register_network(info)
             bundle_core(resources)
-        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='8')
+        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='9')
         (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
         for name in ['native', 'codemeter', 'fetch16'] + (['install', 'run-wine'] if source else ['first-run', 'dotnet48']):
             script = ROOT / 'scripts' / (name + '.sh')
