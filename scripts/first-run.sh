@@ -33,6 +33,7 @@ mkdir "$base/running" 2>/dev/null || die '已有安装或运行任务。若上�
 trap 'rmdir "$base/running"' EXIT
 if /bin/bash "$scripts/native.sh" "$base" check; then :; else
     rc=$?
+    [ "$rc" != 42 ] || die 'CodeMeter 官方签名验证失败。请从 Wibu 官网核对并修复安装，不要重置许可。'
     [ "$rc" = 40 ] || die "CodeMeter 检查失败（$rc）。请检查本机服务，不要重置许可。"
     ask '需要 macOS CodeMeter。将从 Wibu 下载并验证官方安装器。安装完成后请重新打开。' '下载并安装'
     /bin/bash "$scripts/codemeter.sh" "$base" || die '无法校验或打开安装器，请从 Wibu 官网安装 macOS Runtime。'
