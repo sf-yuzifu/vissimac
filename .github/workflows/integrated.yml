@@ -1,0 +1,27 @@
+name: Integrated installation audit
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  integrated:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check isolated host and install build tools
+        run: |
+          test "$(uname -m)" = arm64
+          test ! -e /Applications/CodeMeter.app
+          test ! -e '/Applications/Wine Stable.app'
+          test ! -e '/Applications/PTV Vissim 2025.app'
+          brew install bison llvm lld freetype cmake
+      - name: Rebuild, copy and check the integrated image without activating
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmg-env"
+          source "$RUNNER_TEMP/dmg-env/bin/activate"
+          python3 -m pip install ds_store==1.3.1 mac_alias==2.2.2
+          make integrated > "$RUNNER_TEMP/build.log" 2>&1 || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+          make dmg
+          python3 -B tools/smoke.py --expect-missing
