@@ -30,6 +30,16 @@ Use `make integrated` instead of `make app` in a fresh build directory, then `ma
 
 The integrated app still requires Wine Stable **11.0**, Python 3, 7-Zip, Rosetta, Winetricks and macOS CodeMeter. It uses `~/Library/Application Support/Vissim Mac Community/Integrated`, downloads the signed-vendor inputs locally and asks for consent before setup and any license import. It maps `~/PTV Vissim 2025 作业` to H:. The launcher executable accepts an absolute path to an existing `.inpx` inside that folder. For interactive use, open the file via the toolbar and select the network editor tab. This build uses OpenGL. It has no Developer ID signature or notarization. Do not distribute the local image.
 
+### Verify an edit and simulation
+
+Use disposable copies in a new directory. Save a baseline before editing. Rename a link in Quick View, save, quit, relaunch and inspect the field again. On a copy of the saved file enable Vehicle Record file output with SIMSEC, NO, LANE\\LINK\\NO and POS, then run to the configured end. Use a newly generated FZP from that run:
+
+```sh
+python3 tools/check_run.py before.inpx saved.inpx run_001.fzp 7 'New link name'
+```
+
+The checker compares link and input IDs, checks the rename, and counts vehicles moving more than one metre on a single link. It expects traffic through the last simulation step. It cannot verify file provenance or the reopened GUI. Keep local test networks and outputs outside Git.
+
 ## Component development
 
 ### Isolated Student startup test (maintainers only)

@@ -9,6 +9,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceTests(unittest.TestCase):
+    def test_run_record(self):
+        from tools.check_run import verify
+        with tempfile.TemporaryDirectory() as d:
+            before, saved, record = (Path(d)/n for n in ('before','saved','record'))
+            xml = ('<network><links><link no="1" name="{}"/></links>'
+                   '<vehicleInputs><vehicleInput no="2"/></vehicleInputs>'
+                   '<simulation simPeriod="60"/></network>')
+            before.write_text(xml.format('A'))
+            saved.write_text(xml.format('B'))
+            header = '$VEHICLE:SIMSEC;NO;LANE\\LINK\\NO;POS\n1;2;1;0\n'
+            for row in ['59;2;1;12', '60;2;1;0', '60;2;3;12']:
+                record.write_text(header+row)
+                with self.assertRaises(ValueError):
+                    verify(before,saved,record,1,'B')
+            record.write_text(header+'60;2;1;12')
+            self.assertEqual(verify(before,saved,record,1,'B')['moved'],1)
+            with self.assertRaises(ValueError):
+                verify(before,before,record,1,'B')
+
     def test_dotnet_rejects_corrupt_cache_before_wine(self):
         with tempfile.TemporaryDirectory() as d:
             cache = Path(d) / '下载 测试'
