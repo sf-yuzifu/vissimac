@@ -241,13 +241,18 @@ if __name__ == '__main__':
             enable_metal(exe)
             configure_commands()
         args = [wine,'Vissim250.exe']
+        editor_env = env
+        if bundled:
+            args[0] = wine.with_name('PTV Vissim 2025')
+            # Keep this process name through ntdll's normal loader re-exec.
+            editor_env = dict(env, WINELOADERNOEXEC='1')
         if bundled and os.environ.get('VISSIM_OPEN_NETWORK'):
             try:
                 args.append(network_argument(os.environ['VISSIM_OPEN_NETWORK'],prefix/'dosdevices'))
             except (ValueError,OSError):
                 sys.exit(33)
         try:
-            sp.run(args,cwd=exe,env=env,check=True)
+            sp.run(args,cwd=exe,env=editor_env,check=True)
         finally:
             if bundled:
                 finish_session()

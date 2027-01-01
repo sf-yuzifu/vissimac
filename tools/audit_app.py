@@ -34,7 +34,11 @@ def audit(app):
     info = plistlib.loads((contents/'Info.plist').read_bytes())
     if info['LSMinimumSystemVersion'] != '15.0' or not engine.is_dir():
         raise ValueError('Expected the integrated macOS 15 build')
-    native = [contents/'MacOS/VissimLauncher', engine/'innoextract',
+    loader = engine/'build-x64/loader/wine'
+    named = loader.with_name('PTV Vissim 2025')
+    if named.read_bytes() != loader.read_bytes() or info.get('CFBundleDisplayName') != named.name:
+        raise ValueError('Incorrect Dock name or unexpected loader')
+    native = [contents/'MacOS/VissimLauncher', engine/'innoextract',named,
               engine/'build-x64/loader/wine', engine/'build-x64/server/wineserver',
               engine/'build-x64/dlls/ntdll/ntdll.so', engine/'build-x64/dlls/win32u/win32u.so',
               engine/'metal/x86_64-unix/winemac.so',engine/'metal/x86_64-unix/winemetal.so']

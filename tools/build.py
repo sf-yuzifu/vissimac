@@ -29,13 +29,13 @@ def independent(contents):
     resources = contents / 'Resources'
     resources.mkdir()
     info = dict(CFBundleIdentifier='local.vissim2025.student.community',
-                CFBundleName=NAME[:-4], CFBundlePackageType='APPL',
+                CFBundleName=NAME[:-4], CFBundleDisplayName=NAME[:-4], CFBundlePackageType='APPL',
                 CFBundleIconFile='Vissim.icns', LSMinimumSystemVersion='14.0',
                 NSHighResolutionCapable=True)
     icons = contents.parent.parent / 'Vissim.iconset'
     icons.mkdir()
     square = icons.parent / 'square.png'
-    run('sips', '-s', 'format', 'png', '-c', '756', '756', ROOT / 'packaging/Interchange.jpg', '--out', square)
+    run('swift',ROOT/'packaging/AppIcon.swift',ROOT/'packaging/AppIcon.jpg',square)
     for size in (16, 32, 128, 256, 512):
         for scale, suffix in ((1, ''), (2, '@2x')):
             run('sips', '-Z', str(size * scale), square, '--out', icons / f'icon_{size}x{size}{suffix}.png')
@@ -120,6 +120,10 @@ def bundle_core(resources):
         shutil.copyfile(ROOT/name,dest)
     for path in ['innoextract','build-x64/loader/wine','build-x64/server/wineserver','build-x64/dlls/ntdll/ntdll.so','build-x64/dlls/win32u/win32u.so']:
         run('codesign','--force','--sign','-',payload/path)
+    # LaunchServices can take the initial Dock title from the executable basename.
+    # Leave loader/wine intact for the Wine build-tree discovery and helper processes.
+    loader = payload/'build-x64/loader/wine'
+    shutil.copy(loader,loader.with_name(NAME[:-4]))
 
 
 def register_network(info):
@@ -146,7 +150,7 @@ def build(source, output, integrated=False):
             info['LSMinimumSystemVersion'] = '15.0'
             register_network(info)
             bundle_core(resources)
-        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='7')
+        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='8')
         (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
         for name in ['native', 'codemeter', 'fetch16'] + (['install', 'run-wine'] if source else ['first-run', 'dotnet48']):
             script = ROOT / 'scripts' / (name + '.sh')
