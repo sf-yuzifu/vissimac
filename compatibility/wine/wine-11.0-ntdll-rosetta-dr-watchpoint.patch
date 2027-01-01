@@ -1,0 +1,427 @@
+--- a/dlls/ntdll/unix/signal_x86_64.c
++++ b/dlls/ntdll/unix/signal_x86_64.c
+@@ -63,6 +63,7 @@
+ #endif
+ #ifdef __APPLE__
+ # include <mach/mach.h>
++# include <sys/sysctl.h>
+ /* _thread_set_tsd_base is private API for setting GSBASE, added in macOS 10.12.
+  * It's a small thunk that sets %eax, zeroes %esi, and does the syscall (which clobbers
+  * %rcx and %r11).
+@@ -507,6 +508,9 @@
+     void                **instrumentation_callback; /* 0330 */
+     DWORD                 fs;            /* 0338 WOW TEB selector */
+     DWORD                 mxcsr;         /* 033c Unix-side mxcsr register */
++    DWORD_PTR             wp_step;       /* 0340 data watchpoint step in progress */
++    DWORD_PTR             wp_page;       /* 0348 page temporarily unprotected for the step */
++    DWORD                 wp_index;      /* 0350 watchpoint index, or -1 for a plain step */
+ };
+ 
+ C_ASSERT( sizeof(struct amd64_thread_data) <= sizeof(((struct ntdll_thread_data *)0)->cpu_data) );
+@@ -1106,9 +1110,265 @@
+ {
+     if (context->SegCs != cs64_sel) return NULL;
+     return get_cpu_area( IMAGE_FILE_MACHINE_I386 );
++}
++
++
++#ifdef __APPLE__
++/* Rosetta does not implement hardware debug registers.  The wineserver can
++ * neither set them nor read them back (thread_get_state returns zeroes), so
++ * keep the thread's own debug registers in amd64_thread_data and emulate
++ * data write watchpoints with page protection plus single-stepping:
++ * a watched page is made read-only; the write faults, the page is made
++ * writable for one instruction with the trap flag set, and the trap is then
++ * delivered as EXCEPTION_SINGLE_STEP with Dr6 naming the watchpoint, as the
++ * processor would do after the write.
++ */
++#define WP_MAX_PAGES 32
++
++static struct
++{
++    ULONG_PTR page;
++    LONG refs;
++} wp_pages[WP_MAX_PAGES];
++
++static pthread_mutex_t wp_mutex = PTHREAD_MUTEX_INITIALIZER;
++
++static BOOL debug_registers_virtual(void)
++{
++    static int translated = -1;
++
++    if (translated == -1)
++    {
++        int ret = 0;
++        size_t size = sizeof(ret);
++        translated = !sysctlbyname( "sysctl.proc_translated", &ret, &size, NULL, 0 ) && ret;
++    }
++    return translated;
++}
++
++static ULONG_PTR wp_page_size(void)
++{
++    static ULONG_PTR size;
++    if (!size) size = sysconf( _SC_PAGESIZE );
++    return size;
++}
++
++static BOOL wp_is_self_thread( HANDLE handle )
++{
++    THREAD_BASIC_INFORMATION info;
++
++    if (handle == GetCurrentThread()) return TRUE;
++    if (NtQueryInformationThread( handle, ThreadBasicInformation, &info, sizeof(info), NULL ))
++        return FALSE;
++    return info.ClientId.UniqueThread == NtCurrentTeb()->ClientId.UniqueThread;
++}
++
++static DWORD_PTR wp_dr( const struct amd64_thread_data *data, int index )
++{
++    switch (index)
++    {
++    case 0: return data->dr0;
++    case 1: return data->dr1;
++    case 2: return data->dr2;
++    default: return data->dr3;
++    }
++}
++
++/* address and length of an enabled data write watchpoint */
++static BOOL wp_info( DWORD_PTR dr7, DWORD_PTR dr, int index, ULONG_PTR *addr, ULONG_PTR *len )
++{
++    DWORD rw, l;
++
++    if (!((dr7 >> (2 * index)) & 3)) return FALSE;  /* local or global enable */
++    rw = (dr7 >> (16 + 4 * index)) & 3;
++    if (rw != 1 && rw != 3) return FALSE;           /* write or read/write only */
++    l = (dr7 >> (18 + 4 * index)) & 3;
++    *len = (l == 0) ? 1 : (l == 1) ? 2 : (l == 2) ? 8 : 4;
++    *addr = dr & ~(*len - 1);
++    return TRUE;
++}
++
++static int wp_view_prot( ULONG_PTR page )
++{
++    MEMORY_BASIC_INFORMATION info;
++    ULONG protect;
++
++    if (NtQueryVirtualMemory( GetCurrentProcess(), (void *)page, MemoryBasicInformation, &info, sizeof(info), NULL ))
++        return -1;
++    if (info.State != MEM_COMMIT) return -1;
++    protect = info.Protect & 0xff;
++    switch (protect)
++    {
++    case PAGE_NOACCESS: return PROT_NONE;
++    case PAGE_READONLY: return PROT_READ;
++    case PAGE_READWRITE:
++    case PAGE_WRITECOPY: return PROT_READ | PROT_WRITE;
++    case PAGE_EXECUTE: return PROT_READ | PROT_EXEC;
++    case PAGE_EXECUTE_READ: return PROT_READ | PROT_EXEC;
++    case PAGE_EXECUTE_READWRITE:
++    case PAGE_EXECUTE_WRITECOPY: return PROT_READ | PROT_WRITE | PROT_EXEC;
++    default: return -1;
++    }
++}
++
++static int wp_find_page( ULONG_PTR page )
++{
++    int i;
++    for (i = 0; i < WP_MAX_PAGES; i++)
++        if (wp_pages[i].refs > 0 && wp_pages[i].page == page) return i;
++    return -1;
++}
++
++static void wp_protect( ULONG_PTR page, BOOL armed )
++{
++    int prot = wp_view_prot( page );
++    if (prot == -1) return;
++    if (armed) prot &= ~PROT_WRITE;
++    mprotect( (void *)page, wp_page_size(), prot );
++}
++
++/* add or remove the guard for the pages covered by a watchpoint */
++static void wp_update_one( const DWORD_PTR *dr, DWORD_PTR dr7, int index, BOOL add )
++{
++    ULONG_PTR addr, len, size = wp_page_size(), page, last;
++
++    if (!wp_info( dr7, dr[index], index, &addr, &len )) return;
++    last = (addr + len - 1) & ~(size - 1);
++    for (page = addr & ~(size - 1); ; page += size)
++    {
++        int j;
++        if (add)
++        {
++            int prot = wp_view_prot( page );
++            if (prot != -1 && (prot & PROT_WRITE))
++            {
++                if ((j = wp_find_page( page )) != -1) wp_pages[j].refs++;
++                else
++                {
++                    for (j = 0; j < WP_MAX_PAGES; j++) if (!wp_pages[j].refs) break;
++                    if (j == WP_MAX_PAGES) FIXME_(seh)( "too many watchpoint pages\n" );
++                    else
++                    {
++                        wp_pages[j].page = page;
++                        wp_pages[j].refs = 1;
++                        wp_protect( page, TRUE );
++                    }
++                }
++            }
++        }
++        else if ((j = wp_find_page( page )) != -1)
++        {
++            if (!--wp_pages[j].refs) wp_protect( page, FALSE );
++        }
++        if (page == last) break;
++    }
++}
++
++static void wp_update( const DWORD_PTR *new_dr, DWORD_PTR new_dr7 )
++{
++    struct amd64_thread_data *data = amd64_thread_data();
++    DWORD_PTR old_dr[4];
++    int i;
++
++    if (!debug_registers_virtual()) return;
++    old_dr[0] = data->dr0;
++    old_dr[1] = data->dr1;
++    old_dr[2] = data->dr2;
++    old_dr[3] = data->dr3;
++    pthread_mutex_lock( &wp_mutex );
++    for (i = 0; i < 4; i++) wp_update_one( old_dr, data->dr7, i, FALSE );
++    for (i = 0; i < 4; i++) wp_update_one( new_dr, new_dr7, i, TRUE );
++    pthread_mutex_unlock( &wp_mutex );
+ }
+ 
++/* fault in a guarded page: unprotect it for one instruction and step it */
++static BOOL wp_fault( siginfo_t *siginfo, ucontext_t *ucontext )
++{
++    struct amd64_thread_data *data = amd64_thread_data();
++    ULONG_PTR addr = (ULONG_PTR)siginfo->si_addr, size = wp_page_size(), page = addr & ~(size - 1);
++    DWORD_PTR dr[4];
++    int i, index = -1;
+ 
++    if (!debug_registers_virtual()) return FALSE;
++    if (data->wp_step) return FALSE;
++    if (wp_find_page( page ) == -1) return FALSE;
++
++    dr[0] = data->dr0; dr[1] = data->dr1; dr[2] = data->dr2; dr[3] = data->dr3;
++    for (i = 0; i < 4; i++)
++    {
++        ULONG_PTR waddr, wlen;
++        if (!wp_info( data->dr7, dr[i], i, &waddr, &wlen )) continue;
++        if (addr >= waddr && addr < waddr + wlen) { index = i; break; }
++    }
++
++    pthread_mutex_lock( &wp_mutex );
++    if (index >= 0)
++    {
++        ULONG_PTR waddr, wlen, p, last;
++        wp_info( data->dr7, dr[index], index, &waddr, &wlen );
++        last = (waddr + wlen - 1) & ~(size - 1);
++        for (p = waddr & ~(size - 1); ; p += size)
++        {
++            wp_protect( p, FALSE );
++            if (p == last) break;
++        }
++    }
++    else wp_protect( page, FALSE );
++    pthread_mutex_unlock( &wp_mutex );
++
++    data->wp_page = page;
++    data->wp_index = index;
++    data->wp_step = page | ((EFL_sig(ucontext) & 0x100) ? 1 : 0);
++    if (index >= 0) data->dr6 = 0xffff0ff0 | (1 << index);
++    EFL_sig(ucontext) |= 0x100;
++    leave_handler( ucontext );
++    return TRUE;
++}
++
++/* trap after a stepped instruction: 0 not ours, 1 resume silently, 2 deliver single-step */
++static int wp_stepped( ucontext_t *ucontext )
++{
++    struct amd64_thread_data *data = amd64_thread_data();
++    ULONG_PTR step = data->wp_step, size = wp_page_size(), page;
++    DWORD_PTR dr[4];
++    int index = (int)data->wp_index;
++    ULONG_PTR waddr, wlen;
++
++    if (!step) return 0;
++    data->wp_step = 0;
++    page = data->wp_page;
++
++    pthread_mutex_lock( &wp_mutex );
++    if (index >= 0)
++    {
++        dr[0] = data->dr0; dr[1] = data->dr1; dr[2] = data->dr2; dr[3] = data->dr3;
++        if (wp_info( data->dr7, dr[index], index, &waddr, &wlen ))
++        {
++            ULONG_PTR p, last = (waddr + wlen - 1) & ~(size - 1);
++            for (p = waddr & ~(size - 1); ; p += size)
++            {
++                if (wp_find_page( p ) != -1) wp_protect( p, TRUE );
++                if (p == last) break;
++            }
++        }
++    }
++    else if (wp_find_page( page ) != -1) wp_protect( page, TRUE );
++    pthread_mutex_unlock( &wp_mutex );
++
++    if (step & 1) return (index >= 0) ? 2 : 0;  /* program also had the trap flag set */
++    if (index < 0)
++    {
++        EFL_sig(ucontext) &= ~0x100;
++        return 1;
++    }
++    return 2;
++}
++#else
++static inline BOOL debug_registers_virtual(void) { return FALSE; }
++static inline BOOL wp_is_self_thread( HANDLE handle ) { return FALSE; }
++static inline void wp_update( const DWORD_PTR *new_dr, DWORD_PTR new_dr7 ) {}
++#endif
++
+ /***********************************************************************
+  *              NtSetContextThread  (NTDLL.@)
+  *              ZwSetContextThread  (NTDLL.@)
+@@ -1119,7 +1379,11 @@
+     DWORD flags = context->ContextFlags & ~CONTEXT_AMD64;
+     BOOL self = (handle == GetCurrentThread());
+     struct syscall_frame *frame = get_syscall_frame();
++    BOOL virtual_dr = (flags & CONTEXT_DEBUG_REGISTERS) && debug_registers_virtual() &&
++                      (self || wp_is_self_thread( handle ));
+ 
++    if (virtual_dr) self = TRUE;
++
+     if ((flags & CONTEXT_XSTATE) && xstate_extended_features)
+     {
+         CONTEXT_EX *context_ex = (CONTEXT_EX *)(context + 1);
+@@ -1134,8 +1398,8 @@
+     }
+     else flags &= ~CONTEXT_XSTATE;
+ 
+-    /* debug registers require a server call */
+-    if (self && (flags & CONTEXT_DEBUG_REGISTERS))
++    /* debug registers require a server call, unless they are emulated under Rosetta */
++    if (self && (flags & CONTEXT_DEBUG_REGISTERS) && !virtual_dr)
+         self = (amd64_thread_data()->dr0 == context->Dr0 &&
+                 amd64_thread_data()->dr1 == context->Dr1 &&
+                 amd64_thread_data()->dr2 == context->Dr2 &&
+@@ -1148,11 +1412,20 @@
+         ret = set_thread_context( handle, context, &self, IMAGE_FILE_MACHINE_AMD64 );
+ #ifdef __APPLE__
+         if ((flags & CONTEXT_DEBUG_REGISTERS) && (ret == STATUS_UNSUCCESSFUL))
+-            WARN_(seh)( "Setting debug registers is not supported under Rosetta\n" );
++        {
++            if (virtual_dr)
++            {
++                ret = STATUS_SUCCESS;
++                self = TRUE;
++            }
++            else WARN_(seh)( "Setting debug registers is not supported under Rosetta\n" );
++        }
+ #endif
+         if (ret || !self) return ret;
+         if (flags & CONTEXT_DEBUG_REGISTERS)
+         {
++            DWORD_PTR new_dr[4] = { context->Dr0, context->Dr1, context->Dr2, context->Dr3 };
++            wp_update( new_dr, context->Dr7 );
+             amd64_thread_data()->dr0 = context->Dr0;
+             amd64_thread_data()->dr1 = context->Dr1;
+             amd64_thread_data()->dr2 = context->Dr2;
+@@ -1161,6 +1434,17 @@
+             amd64_thread_data()->dr7 = context->Dr7;
+         }
+     }
++    else if ((flags & CONTEXT_DEBUG_REGISTERS) && virtual_dr)
++    {
++        DWORD_PTR new_dr[4] = { context->Dr0, context->Dr1, context->Dr2, context->Dr3 };
++        wp_update( new_dr, context->Dr7 );
++        amd64_thread_data()->dr0 = context->Dr0;
++        amd64_thread_data()->dr1 = context->Dr1;
++        amd64_thread_data()->dr2 = context->Dr2;
++        amd64_thread_data()->dr3 = context->Dr3;
++        amd64_thread_data()->dr6 = context->Dr6;
++        amd64_thread_data()->dr7 = context->Dr7;
++    }
+ 
+     if (flags & CONTEXT_INTEGER)
+     {
+@@ -1217,10 +1501,14 @@
+     struct syscall_frame *frame = get_syscall_frame();
+     DWORD needed_flags = context->ContextFlags & ~CONTEXT_AMD64;
+     BOOL self = (handle == GetCurrentThread());
++    BOOL virtual_dr = (needed_flags & CONTEXT_DEBUG_REGISTERS) && debug_registers_virtual() &&
++                      (self || wp_is_self_thread( handle ));
+ 
+-    /* debug registers require a server call */
+-    if (needed_flags & CONTEXT_DEBUG_REGISTERS) self = FALSE;
++    if (virtual_dr) self = TRUE;
+ 
++    /* debug registers require a server call, unless they are emulated under Rosetta */
++    if ((needed_flags & CONTEXT_DEBUG_REGISTERS) && !virtual_dr) self = FALSE;
++
+     if (!self)
+     {
+         NTSTATUS ret = get_thread_context( handle, context, &self, IMAGE_FILE_MACHINE_AMD64 );
+@@ -1331,15 +1619,28 @@
+             frame->restore_flags |= CONTEXT_XSTATE;
+         }
+     }
+-    /* update the cached version of the debug registers */
++    /* update the cached version of the debug registers, or return the emulated ones */
+     if (needed_flags & CONTEXT_DEBUG_REGISTERS)
+     {
+-        amd64_thread_data()->dr0 = context->Dr0;
+-        amd64_thread_data()->dr1 = context->Dr1;
+-        amd64_thread_data()->dr2 = context->Dr2;
+-        amd64_thread_data()->dr3 = context->Dr3;
+-        amd64_thread_data()->dr6 = context->Dr6;
+-        amd64_thread_data()->dr7 = context->Dr7;
++        if (virtual_dr)
++        {
++            context->Dr0 = amd64_thread_data()->dr0;
++            context->Dr1 = amd64_thread_data()->dr1;
++            context->Dr2 = amd64_thread_data()->dr2;
++            context->Dr3 = amd64_thread_data()->dr3;
++            context->Dr6 = amd64_thread_data()->dr6;
++            context->Dr7 = amd64_thread_data()->dr7;
++            context->ContextFlags |= CONTEXT_DEBUG_REGISTERS;
++        }
++        else
++        {
++            amd64_thread_data()->dr0 = context->Dr0;
++            amd64_thread_data()->dr1 = context->Dr1;
++            amd64_thread_data()->dr2 = context->Dr2;
++            amd64_thread_data()->dr3 = context->Dr3;
++            amd64_thread_data()->dr6 = context->Dr6;
++            amd64_thread_data()->dr7 = context->Dr7;
++        }
+     }
+     set_context_exception_reporting_flags( &context->ContextFlags, CONTEXT_SERVICE_ACTIVE );
+     return STATUS_SUCCESS;
+@@ -2396,6 +2697,10 @@
+     ucontext_t *ucontext = init_handler( sigcontext );
+     EXCEPTION_RECORD rec = { 0 };
+     struct xcontext context;
++
++#ifdef __APPLE__
++    if (TRAP_sig(ucontext) == TRAP_x86_PAGEFLT && wp_fault( siginfo, ucontext )) return;
++#endif
+ 
+     rec.ExceptionAddress = (void *)RIP_sig(ucontext);
+     save_context( &context, ucontext );
+@@ -2488,6 +2793,13 @@
+     struct xcontext context;
+ 
+     if (handle_syscall_trap( ucontext, siginfo )) return;
++#ifdef __APPLE__
++    if (TRAP_sig(ucontext) == TRAP_x86_TRCTRAP && wp_stepped( ucontext ) == 1)
++    {
++        leave_handler( ucontext );
++        return;
++    }
++#endif
+ 
+     rec.ExceptionAddress = (void *)RIP_sig(ucontext);
+     save_context( &context, ucontext );
