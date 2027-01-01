@@ -1,18 +1,18 @@
 # 安装与使用
 
-[Vissim for Mac](../README.zh-CN.md)
+[vissimac](../README.zh-CN.md)
 
 ## 如何开始
 
 集成版最低部署目标为 **Apple 芯片、macOS 15.0**（DXMT 0.81 要求），预留至少 12 GiB。建议使用默认不区分大小写的 APFS。请参阅[新机审计记录](install-audit.md)了解验证范围和仍需实测的项目。
 
-**集成测试镜像（`make integrated`）**：将 `PTV Vissim 2025.app` 从镜像拖到本地独立文件夹，双击打开。首次运行需联网并预留 12 GB。确认条款后，助手会下载并校验 Wine、Python、7-Zip 和微软运行库，存放在 `~/Library/Application Support/Vissim Mac Community/Integrated`。无需终端、Homebrew、Winetricks 或手动配置 Wine。缺少 Rosetta 或 CodeMeter 时请按提示批准系统安装；学生许可导入另行确认。仅有本地签名，请勿覆盖已有同名 Metal 版。
+**集成测试镜像（`make integrated`）**：将 `VissiMac.app` 从镜像拖到本地独立文件夹，双击打开。首次运行需联网并预留 12 GB。确认条款后，助手会下载并校验 Wine、Python、7-Zip 和微软运行库，存放在 `~/Library/Application Support/Vissim Mac Community/Integrated`。无需终端、Homebrew、Winetricks 或手动配置 Wine。缺少 Rosetta 或 CodeMeter 时请按提示批准系统安装；学生许可导入另行确认。仅有本地签名，请勿覆盖已有安装。
 
 首次打开可选「自动安装」或「选择本地安装包」。以后请退出 Vissim，按住 **⌥ Option** 打开 App，进入「安装与维护」。详见[安装、断点续传与故障恢复](recovery.md)。
 
 ### 从 Finder 打开工程
 
-将集成版 App 放到本机固定目录后，在 Finder 右键 `.inpx` →「打开方式」→「PTV Vissim 2025」。若希望双击默认使用它，选中工程按 ⌘I，在「打开方式」中选择应用并点「全部更改」。应用不会主动更改系统默认关联。请一次打开一个工程，并保留同目录的 `.layx`、底图及信号文件。
+将集成版 App 放到本机固定目录后，在 Finder 右键 `.inpx` →「打开方式」→「VissiMac」。若希望双击默认使用它，选中工程按 ⌘I，在「打开方式」中选择应用并点「全部更改」。应用不会主动更改系统默认关联。请一次打开一个工程，并保留同目录的 `.layx`、底图及信号文件。
 
 作业文件夹使用 H:，其他可读的本地文件通过 Wine 已有的 Z: 原位打开，**保存会写回原位置**。建议在首次使用前备份。若 macOS 限制文件访问，请将整个工程文件夹复制到作业目录。打开新工程前先保存当前工作。再次打开启动时传入的同一文件会尝试前置当前会话；如已在应用内切换过工程，请按 ⌘O 选择文件。收到另一个工程时可以选择「退出后打开」，再自行保存并正常退出当前窗口。
 

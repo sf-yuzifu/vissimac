@@ -1,14 +1,14 @@
 # Installation and usage
 
-[Vissim for Mac](../README.md)
+[vissimac](../README.md)
 
 ## Start here
 
-**Integrated test DMG (`make integrated`):** targets Apple Silicon and macOS 15.0+ (DXMT 0.81), with default case-insensitive APFS recommended. Copy the app to its own local directory and open it. Allow 12 GiB and internet access. The assistant downloads verified private copies of Wine, Python and 7-Zip and installs Microsoft runtimes after consent. No Terminal, Homebrew, Winetricks or manual Wine setup is needed. Rosetta and CodeMeter require system approval if missing. Student license import requires separate confirmation. Keep any existing same-named Metal app intact. See the [installation audit](install-audit.md).
+**Integrated test DMG (`make integrated`):** targets Apple Silicon and macOS 15.0+ (DXMT 0.81), with default case-insensitive APFS recommended. Copy `VissiMac.app` to its own local directory and open it. Allow 12 GiB and internet access. The assistant downloads verified private copies of Wine, Python and 7-Zip and installs Microsoft runtimes after consent. No Terminal, Homebrew, Winetricks or manual Wine setup is needed. Rosetta and CodeMeter require system approval if missing. Student license import requires separate confirmation. Keep any existing installation intact. See the [installation audit](install-audit.md).
 
-On first launch, use automatic installation or select the official SP16 setup. To check the environment, rebuild it with a backup, remove cached installers or export a diagnostic summary, quit Vissim and hold **Option** while opening the integrated app. See [recovery instructions (Chinese)](recovery.md).
+On first launch, use automatic installation or select the official SP16 setup. To check the environment, rebuild it with a backup, remove cached installers or export a diagnostic summary, quit Vissim and hold **Option** while opening `VissiMac.app`. See [recovery instructions (Chinese)](recovery.md).
 
-**Finder:** use Open With → PTV Vissim 2025 for one `.inpx` at a time. Set a default in Get Info only if desired. Files outside the coursework folder open in place via Wine's existing Z: mapping. Back up the project and keep its companion files together. If Vissim is already running, save before switching. For a change in display scale, reopen the app on the target screen.
+**Finder:** use Open With → VissiMac for one `.inpx` at a time. Set a default in Get Info only if desired. Files outside the coursework folder open in place via Wine's existing Z: mapping. Back up the project and keep its companion files together. If Vissim is already running, save before switching. For a change in display scale, reopen the app on the target screen.
 
 ### Legacy source entry
 
