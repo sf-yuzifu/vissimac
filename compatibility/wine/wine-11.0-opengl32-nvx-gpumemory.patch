@@ -1,0 +1,18 @@
+--- a/dlls/opengl32/unix_wgl.c
++++ b/dlls/opengl32/unix_wgl.c
+@@ -887,7 +887,15 @@
+     case GL_READ_FRAMEBUFFER_BINDING:
+         if (!read->read_fbo) break;
+         *data = ctx->read_fbo;
++        return TRUE;
++    /* NVIDIA-only GPU memory queries (GL_NVX_gpu_memory_info) have no macOS equivalent and would
++     * otherwise raise GL_INVALID_ENUM, which breaks applications that query them unconditionally. */
++    case 0x9048: /* GL_GPU_MEMORY_INFO_TOTAL_AVAILABLE_MEMORY_NVX */
++        *data = 8 * 1024 * 1024; /* KiB */
+         return TRUE;
++    case 0x9049: /* GL_GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX */
++        *data = 6 * 1024 * 1024; /* KiB */
++        return TRUE;
+     }
+ 
+     return get_default_fbo_integer( ctx, draw, read, pname, data );
