@@ -4,6 +4,10 @@
 
 Unofficial compatibility tools for **PTV Vissim 2025 SP16 Student** on Apple Silicon. This source preview does not include Vissim, a Windows runtime, a license, or a public Metal installer. You need your own authorization from PTV or your school.
 
+I’m a student who needs Vissim for traffic simulation coursework and uses a Mac. I started this project to complete my assignments on my own computer and share the compatibility fixes with classmates facing the same problem.
+
+[Article 24(1)(i) of China’s Copyright Law](http://www.npc.gov.cn/npc/c2/c30834/202011/t20201119_308796.html) allows personal study, research or enjoyment of published works without permission or payment, subject to attribution, normal use and protection of the rights holder’s legitimate interests. This exception does not automatically cover publishing third-party software or translations online.
+
 **Distribution on hold.** See the [release review](DISTRIBUTION.md). The bundled translations and installation changes need rights review. Both .NET Framework installers require an applicable Windows license; use under Wine is unresolved. Keep the repository history and local images private pending clearance.
 
 ![Interchange illustration](packaging/Interchange.jpg)
