@@ -188,6 +188,33 @@ def enable_metal(exe):
             '/v','GraphicDriverName','/d','DirectX 11','/f'],env=env,check=True,timeout=45)
 
 
+def network_argument(path, devices):
+    network = Path(path).resolve(strict=True)
+    if not network.is_file() or network.suffix.lower() != '.inpx':
+        raise ValueError('Expected a regular INPX file')
+    for letter in ('h','z'):
+        mapping = devices/(letter+':')
+        if not mapping.is_symlink():
+            continue
+        target = mapping.resolve(strict=True)
+        if letter == 'z' and target != Path('/'):
+            continue
+        try:
+            relative = network.relative_to(target)
+        except ValueError:
+            continue
+        if any(c in str(relative) for c in '\\:*?"<>|\r\n') or any(p.endswith((' ','.')) for p in relative.parts):
+            raise ValueError('Unsupported Windows file name')
+        return letter.upper()+':\\'+'\\'.join(relative.parts)
+    raise ValueError('No matching Wine drive')
+
+
+def configure_commands():
+    key = r'HKCU\Software\Wine\AppDefaults\Vissim250.exe\Mac Driver'
+    for name in ('LeftCommandIsCtrl','RightCommandIsCtrl','LeftOptionIsAlt'):
+        sp.run([wine,'reg','add',key,'/v',name,'/d','y','/f'],env=env,check=True,timeout=45)
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--launch']:
         exe = drive/'Program Files/Vissim2025/Exe'
@@ -197,14 +224,13 @@ if __name__ == '__main__':
             sync_inf()
             update_ui(exe)
             enable_metal(exe)
+            configure_commands()
         args = [wine,'Vissim250.exe']
         if bundled and os.environ.get('VISSIM_OPEN_NETWORK'):
-            network = Path(os.environ['VISSIM_OPEN_NETWORK']).resolve(strict=True)
-            work = (prefix/'dosdevices/h:').resolve(strict=True)
-            relative = network.relative_to(work)
-            if network.suffix.lower() != '.inpx' or not network.is_file() or '\\' in str(relative):
-                raise SystemExit('Expected a network on H:')
-            args.append('H:\\'+str(relative).replace('/','\\'))
+            try:
+                args.append(network_argument(os.environ['VISSIM_OPEN_NETWORK'],prefix/'dosdevices'))
+            except (ValueError,OSError):
+                sys.exit(33)
         sp.run(args,cwd=exe,env=env,check=True)
     elif len(sys.argv)==1:
         prepare()
