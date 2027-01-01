@@ -15,7 +15,6 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           test ! -e '/Applications/VissiMac.app'
-          test ! -e '/Applications/PTV Vissim 2025.app'
           test ! -e '/Applications/CodeMeter.app'
           make app
       - name: Mount, copy and check the missing CodeMeter path

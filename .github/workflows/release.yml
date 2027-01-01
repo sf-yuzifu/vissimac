@@ -30,7 +30,6 @@ jobs:
           test ! -e /Applications/CodeMeter.app
           test ! -e '/Applications/Wine Stable.app'
           test ! -e '/Applications/VissiMac.app'
-          test ! -e '/Applications/PTV Vissim 2025.app'
           brew install bison llvm lld freetype cmake
 
       - name: Run offline tests, history review, and source candidate archive

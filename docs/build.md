@@ -22,7 +22,7 @@ The default build compiles `Community.swift`, renders the icon with `packaging/A
 
 ## Local Metal front end
 
-Only `python3 tools/build.py --source '/path/to/PTV Vissim 2025.app'` requires an authorized **0.3.2 Mac wrapper**. The tool verifies the bundle and pinned runtime archive, reuses local helpers, icon, DLLs and language deltas, compiles the Swift front end and delta reader, and ad-hoc signs `build/PTV Vissim 2025.app`. It refuses to overwrite an existing output. It never reads a user's installed prefix. This build uses the same data directory as 0.3.2, so close other instances before testing and back up work.
+Only `python3 tools/build.py --source '/path/to/legacy-wrapper.app'` requires an authorized **0.3.2 Mac wrapper**. The tool verifies the bundle and pinned runtime archive, reuses local helpers, icon, DLLs and language deltas, compiles the Swift front end and delta reader, and ad-hoc signs `build/VissiMac.app`. It refuses to overwrite an existing output. It never reads a user's installed prefix. This build uses the same data directory as 0.3.2, so close other instances before testing and back up work.
 
 With `ds_store` and `mac_alias` installed in a local Python environment and `SetFile` available, `python3 tools/dmg.py` creates a private test image. Keep the entire `build/` directory out of releases. `make app` does not rebuild Wine, Microsoft or Wibu components from source.
 
