@@ -14,7 +14,7 @@ python3 -m pip install ds_store==1.3.1 mac_alias==2.2.2
 make dmg
 ```
 
-The default build compiles `Community.swift`, renders the icon with `packaging/AppIcon.swift`, copies five shell scripts and the license, and signs locally. `build/VissiMac.dmg` contains an installer for the experimental Wine/OpenGL path. Building requires no installed wrapper, Windows prefix or PTV files. Running the installer still needs the dependencies and authorization described in the README. Do not overwrite an existing installation. The app refuses to overwrite an existing build; move previous outputs aside first. See the [distribution review](../DISTRIBUTION.md) before sharing any artifacts.
+The default build compiles `Community.swift`, renders the icon with `packaging/AppIcon.swift`, copies five shell scripts and the license, and signs locally. `build/VissiMac.dmg` contains an installer for the experimental Wine/OpenGL path. Building requires no installed wrapper, Windows prefix or PTV files. Running the installer still needs the dependencies and authorization described in the README. Do not overwrite an existing installation. The app refuses to overwrite an existing build; move previous outputs aside first. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) before sharing any artifacts.
 
 `python3 tools/smoke.py --expect-missing` checks a Mac without CodeMeter. Omit the flag on a machine with a verified service. It mounts the DMG, copies the application into a temporary directory, detaches, checks bundle contents and signature and invokes `--preflight`. This exits before GUI prompts, downloads or activation. CI uses a fresh Apple Silicon runner for this check. It does not exercise Gatekeeper, Rosetta installation, admin approval, PTV setup, Student booking or rendering.
 
@@ -26,7 +26,7 @@ With `ds_store` and `mac_alias` installed in a local Python environment and `Set
 
 ## Integrated GUI build (private testing)
 
-The integrated app targets macOS 15.0 on Apple Silicon. Maintainers need Xcode Command Line Tools, CMake, bison, LLVM, LLD and FreeType headers. The extractor build downloads and verifies Boost 1.93.0 and compiles its required static libraries. After changing the deployment target or compiler flags, move the old `private/build-x64` directory aside before rebuilding. Both the build and copied-image smoke test run `tools/audit_app.py` with developer tools. See [installation audit](install-audit.md).
+The integrated app targets macOS 15.0 on Apple Silicon. Maintainers need Xcode Command Line Tools, CMake, bison, LLVM, LLD and FreeType headers. The extractor build downloads and verifies Boost 1.93.0 and compiles its required static libraries. After changing the deployment target or compiler flags, move the old `private/build-x64` directory aside before rebuilding. Both the build and copied-image smoke test run `tools/audit_app.py` with developer tools.
 
 Use `make integrated` instead of `make app` in a fresh build directory, then `make dmg` and `python3 tools/smoke.py` in the packaging environment above. This target builds the extractor and Wine components described below and packages their required files, including dereferenced Wine NLS data. It uses the same app name as the previous builds. Keep it in a separate folder.
 

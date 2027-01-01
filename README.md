@@ -6,7 +6,7 @@
 
 An unofficial macOS compatibility layer, Wine patchset, and native-feeling graphical launcher for **PTV Vissim 2025 SP16 Student**.
 
-[简体中文](README.zh-CN.md) · [Usage Guide](docs/usage.md) · [Build from Source](docs/build.md) · [Recovery (ZH)](docs/recovery.md) · [Distribution Review](DISTRIBUTION.md)
+[简体中文](README.zh-CN.md) · [Usage Guide](docs/usage.md) · [Build from Source](docs/build.md) · [Recovery (ZH)](docs/recovery.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 
 </div>
 
@@ -73,7 +73,7 @@ Every compatibility fix lives cleanly in [`compatibility/`](compatibility/):
 ### Verification Scope
 
 - **Verified locally (Apple M3)**: 2D network editing, 3D vehicle rendering and 2D/3D toggling, 3×600 s deterministic Student simulation runs, save/reopen, Finder `.inpx` opening, 32/32 offline unit tests, and isolated fresh-HOME installation audit with stock vendor language files.
-- **Still open before any public binary release**: End-to-end validation on a second clean Mac, Developer ID signing and notarization, independent DXMT source rebuild, and third-party redistribution clearances (see [DISTRIBUTION.md](DISTRIBUTION.md)).
+- **Still open before any public binary release**: End-to-end validation on a second clean Mac, Developer ID signing and notarization, independent DXMT source rebuild, and third-party redistribution clearances (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ---
 
@@ -116,7 +116,6 @@ Further reading:
 - [Installation, Finder integration & shortcuts](docs/usage.md)
 - [Resume, diagnostics & recovery (Chinese)](docs/recovery.md)
 - [Open-source component rebuild & review](docs/oss-build.md)
-- [Isolated installation audit (Chinese)](docs/install-audit.md)
 
 ---
 
@@ -131,7 +130,7 @@ vissimac/
 ├── tools/           # App/DMG packagers, full-history scanner, SPDX 2.3 auditor & source archiver
 ├── tests/           # Offline unit tests (Finder docs, recovery/rollback, packaging & compliance guards)
 ├── licenses/        # Embedded upstream open-source notices, NOTICE index & SHA256SUMS manifest
-└── docs/            # Bilingual usage guides, maintainer build notes, history cleanup & audit logs
+└── docs/            # Bilingual usage guides, maintainer build notes, recovery & OSS rebuild docs
 ```
 
 ---
@@ -141,7 +140,7 @@ vissimac/
 <details>
 <summary><strong>Why is there no ready-to-download DMG under Releases?</strong></summary>
 
-Distributing a prebuilt integrated DMG carries LGPL corresponding-source and replaceability obligations (Wine, DXMT, innoextract, Boost), third-party software terms (PTV, Microsoft, Wibu), and Apple notarization requirements. Until every hold in [DISTRIBUTION.md](DISTRIBUTION.md) is resolved, this project publishes compatibility source code only.
+Distributing a prebuilt integrated DMG carries LGPL corresponding-source and replaceability obligations (Wine, DXMT, innoextract, Boost), third-party software terms (PTV, Microsoft, Wibu), and Apple notarization requirements. Until every requirement is resolved, this project publishes compatibility source code only (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 </details>
 
 <details>
@@ -175,4 +174,3 @@ Built on the work of [Wine](https://www.winehq.org/), [DXMT](https://github.com/
 - **Original compatibility code** in this repository is licensed under [GNU LGPL-2.1-or-later](LICENSE). Wine patches retain upstream Wine copyrights and LGPL terms. No project license extends to third-party proprietary software, trademarks, artwork, or translations.
 - **Unofficial project**: `vissimac` is an independent student project with no affiliation, sponsorship, or endorsement from **PTV Planung Transport Verkehr GmbH**, **Wibu-Systems AG**, **Microsoft**, or **Apple**. Third-party names are used solely to identify compatibility targets.
 - **Copyright note**: [Personal study under Article 24(1)(i) of China’s Copyright Law](http://www.npc.gov.cn/npc/c2/c30834/202011/t20201119_308796.html) allows personal study or research of published works under statutory conditions, but **does not automatically authorize online redistribution of third-party software or translations**. Never commit or share activated prefixes, license containers, or coursework.
-- Compliance & history records: [DISTRIBUTION.md](DISTRIBUTION.md) · [docs/history.md](docs/history.md)

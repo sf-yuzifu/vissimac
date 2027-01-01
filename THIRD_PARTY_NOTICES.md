@@ -1,6 +1,6 @@
 # Licensing and distribution
 
-**Internal review inventory, not a complete binary notice bundle.** See [distribution review](DISTRIBUTION.md) before sharing any source history or build.
+**Internal review inventory, not a complete binary notice bundle.** Review all applicable open-source and third-party terms before sharing any build.
 
 Original compatibility code in this repository is available under LGPL-2.1-or-later (see `LICENSE`). Wine patches retain Wine contributors’ copyrights and LGPL terms. The independently generated interchange illustration is offered under the same terms to the extent of the contributors’ rights. Product names identify the software supported; no affiliation or endorsement is implied. No trademark license is granted. The project license does not grant rights in vendor material or translations of it.
 
@@ -14,7 +14,7 @@ PTV and Wibu decide license eligibility. Never commit assignments, registry expo
 
 ## Build 12 evidence
 
-See the [embedded notice index](licenses/NOTICE.txt), [source review procedure](docs/oss-build.md) and [image audit](DISTRIBUTION.md). `licenses/SHA256SUMS.txt` identifies the local notice copies, with line endings and trailing whitespace normalized where needed. The LLVM notice comes from `llvmorg-15.0.7/llvm/LICENSE.TXT`, the Unicode notices from [Unicode](https://www.unicode.org/license.txt) and [CLDR 48](https://github.com/unicode-org/cldr/blob/release-48/LICENSE). Microsoft-MIT is the [DirectX-Headers MIT text](https://github.com/microsoft/DirectX-Headers/blob/main/LICENSE) for comparison with the DXBCParser header attribution. MinGW-runtime is a [v12 reference](https://github.com/mingw-w64/mingw-w64/blob/v12.0.0/COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt); verify the exact linked toolchain before release. The NVAPI notice comes from `nvapi.h`; no NVIDIA import libraries are exported separately with the headers.
+See the [embedded notice index](licenses/NOTICE.txt) and [source review procedure](docs/oss-build.md). `licenses/SHA256SUMS.txt` identifies the local notice copies, with line endings and trailing whitespace normalized where needed. The LLVM notice comes from `llvmorg-15.0.7/llvm/LICENSE.TXT`, the Unicode notices from [Unicode](https://www.unicode.org/license.txt) and [CLDR 48](https://github.com/unicode-org/cldr/blob/release-48/LICENSE). Microsoft-MIT is the [DirectX-Headers MIT text](https://github.com/microsoft/DirectX-Headers/blob/main/LICENSE) for comparison with the DXBCParser header attribution. MinGW-runtime is a [v12 reference](https://github.com/mingw-w64/mingw-w64/blob/v12.0.0/COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt); verify the exact linked toolchain before release. The NVAPI notice comes from `nvapi.h`; no NVIDIA import libraries are exported separately with the headers.
 
 ## Binary distribution checklist (open)
 

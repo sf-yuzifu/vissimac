@@ -6,7 +6,7 @@
 
 一套为 **PTV Vissim 2025 SP16 学生版** 打造的 macOS 兼容层、Wine 补丁集与原生感图形助手
 
-[English](README.md) · [安装与使用](docs/usage.zh-CN.md) · [从源码构建](docs/build.md) · [故障与维护](docs/recovery.md) · [分发审查](DISTRIBUTION.md)
+[English](README.md) · [安装与使用](docs/usage.zh-CN.md) · [从源码构建](docs/build.md) · [故障与维护](docs/recovery.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
 </div>
 
@@ -73,7 +73,7 @@ flowchart LR
 ### 已验证与未完成范围
 
 - **已在本机实测（Apple M3）**：二维路网编辑、三维车辆渲染与 2D/3D 切换、3×600s 仿真结果逐条一致、工程保存与重开、Finder `.inpx` 打开、离线 32 项单元测试通过、独立空 HOME/前缀下的默认官方语言包隔离安装审计通过。
-- **尚未完成**：另一台完全干净物理 Mac 的端到端验收、Apple Developer ID 正式签名与公证、以及公开发布预编译 DMG 所需的第三方分发授权审查（详情见 [DISTRIBUTION.md](DISTRIBUTION.md)）。
+- **尚未完成**：另一台完全干净物理 Mac 的端到端验收、Apple Developer ID 正式签名与公证、以及公开发布预编译 DMG 所需的第三方分发授权审查（开源组件许可要求见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
 
 ---
 
@@ -116,7 +116,6 @@ make oss-audit
 - [安装、Finder 协作与快捷键指南](docs/usage.zh-CN.md)
 - [断点续传、环境诊断与故障恢复](docs/recovery.md)
 - [开源组件重建与审查包指南](docs/oss-build.md)
-- [隔离安装审计记录](docs/install-audit.md)
 
 ---
 
@@ -131,7 +130,7 @@ vissimac/
 ├── tools/           # 打包构建、DMG 制作、历史审查、SPDX 2.3 审计与源码归档工具
 ├── tests/           # 离线单元测试套件（原生文档、恢复回滚、构建校验与合规边界）
 ├── licenses/        # 第三方开源许可文本、NOTICE 索引与 SHA256SUMS 校验表
-└── docs/            # 中英文使用文档、构建手册、恢复说明、历史清理与审计记录
+└── docs/            # 中英文使用文档、构建手册、恢复说明与开源组件重建指南
 ```
 
 ---
@@ -141,7 +140,7 @@ vissimac/
 <details>
 <summary><strong>为什么不直接在 GitHub Releases 提供现成的 DMG 下载？</strong></summary>
 
-打包后的集成镜像同时涉及开源组件（Wine / DXMT / innoextract / Boost）的完整对应源码交付与可替换性验证，以及 PTV、Microsoft、Wibu 等第三方软件的许可边界与 Apple 公证。在这些问题全部落地前，项目只公开独立兼容层源码，不对外分发预编译镜像。详见 [DISTRIBUTION.md](DISTRIBUTION.md)。
+打包后的集成镜像同时涉及开源组件（Wine / DXMT / innoextract / Boost）的完整对应源码交付与可替换性验证，以及 PTV、Microsoft、Wibu 等第三方软件的许可边界与 Apple 公证。在这些问题全部落地前，项目只公开独立兼容层源码，不对外分发预编译镜像。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 </details>
 
 <details>
@@ -175,4 +174,3 @@ vissimac/
 - **本项目原创兼容代码**采用 [GNU LGPL-2.1-or-later](LICENSE) 许可开源；Wine 补丁保留上游作者版权及 LGPL 条款。本项目许可不涵盖任何第三方专有软件、商标、素材或译文。
 - **非官方声明**：`vissimac` 是个人学生发起的独立开源兼容工具，与 **PTV Planung Transport Verkehr GmbH**、**Wibu-Systems AG**、**Microsoft** 或 **Apple** 无任何隶属、合作或背书关系。文中提及的第三方产品名称仅用于说明兼容目标。
 - **合规提示**：依[《中华人民共和国著作权法》第二十四条第一款第一项](http://www.npc.gov.cn/npc/c2/c30834/202011/t20201119_308796.html)，为个人学习、研究或者欣赏使用他人已经发表的作品，在符合指明作者与作品名称等法定条件时可不经著作权人许可、不向其支付报酬；但**该合理使用例外不当然涵盖在网上公开传播第三方软件或译文**。请勿将本工具用于商业用途，也请勿上传已激活环境、许可容器或课程作业。
-- 审查与历史清理记录：[DISTRIBUTION.md](DISTRIBUTION.md) · [docs/history.md](docs/history.md)

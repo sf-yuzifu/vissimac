@@ -4,7 +4,7 @@
 
 ## Start here
 
-**Integrated test DMG (`make integrated`):** targets Apple Silicon and macOS 15.0+ (DXMT 0.81), with default case-insensitive APFS recommended. Copy `VissiMac.app` to its own local directory and open it. Allow 12 GiB and internet access. The assistant downloads verified private copies of Wine, Python and 7-Zip and installs Microsoft runtimes after consent. No Terminal, Homebrew, Winetricks or manual Wine setup is needed. Rosetta and CodeMeter require system approval if missing. Student license import requires separate confirmation. Keep any existing installation intact. See the [installation audit](install-audit.md).
+**Integrated test DMG (`make integrated`):** targets Apple Silicon and macOS 15.0+ (DXMT 0.81), with default case-insensitive APFS recommended. Copy `VissiMac.app` to its own local directory and open it. Allow 12 GiB and internet access. The assistant downloads verified private copies of Wine, Python and 7-Zip and installs Microsoft runtimes after consent. No Terminal, Homebrew, Winetricks or manual Wine setup is needed. Rosetta and CodeMeter require system approval if missing. Student license import requires separate confirmation. Keep any existing installation intact.
 
 On first launch, use automatic installation or select the official SP16 setup. To check the environment, rebuild it with a backup, remove cached installers or export a diagnostic summary, quit Vissim and hold **Option** while opening `VissiMac.app`. See [recovery instructions (Chinese)](recovery.md).
 

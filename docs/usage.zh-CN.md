@@ -4,7 +4,7 @@
 
 ## 如何开始
 
-集成版最低部署目标为 **Apple 芯片、macOS 15.0**（DXMT 0.81 要求），预留至少 12 GiB。建议使用默认不区分大小写的 APFS。请参阅[新机审计记录](install-audit.md)了解验证范围和仍需实测的项目。
+集成版最低部署目标为 **Apple 芯片、macOS 15.0**（DXMT 0.81 要求），预留至少 12 GiB。建议使用默认不区分大小写的 APFS。
 
 **集成测试镜像（`make integrated`）**：将 `VissiMac.app` 从镜像拖到本地独立文件夹，双击打开。首次运行需联网并预留 12 GB。确认条款后，助手会下载并校验 Wine、Python、7-Zip 和微软运行库，存放在 `~/Library/Application Support/Vissim Mac Community/Integrated`。无需终端、Homebrew、Winetricks 或手动配置 Wine。缺少 Rosetta 或 CodeMeter 时请按提示批准系统安装；学生许可导入另行确认。仅有本地签名，请勿覆盖已有安装。
 
