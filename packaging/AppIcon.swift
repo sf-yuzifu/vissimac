@@ -40,12 +40,12 @@ func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> NSColor {
 NSGradient(colors: [rgb(255, 92, 94), rgb(255, 48, 61), rgb(224, 6, 39)])!
     .draw(in: bounds, angle: -90)
 
-// The lower lens is lit. Keep the two inactive rings legible at Dock size.
-let signal = NSBezierPath()
+// Negative space keeps all three lenses legible at Dock size.
+let signal = NSBezierPath(roundedRect: NSRect(x: 388, y: 234, width: 248, height: 556),
+                          xRadius: 72, yRadius: 72)
 signal.windingRule = .evenOdd
-for y: CGFloat in [512, 718] {
-    signal.appendOval(in: NSRect(x: 425, y: y - 87, width: 174, height: 174))
-    signal.appendOval(in: NSRect(x: 461, y: y - 51, width: 102, height: 102))
+for y: CGFloat in [350, 512, 674] {
+    signal.appendOval(in: NSRect(x: 448, y: y - 64, width: 128, height: 128))
 }
 NSGraphicsContext.saveGraphicsState()
 shadow.shadowColor = rgb(127, 0, 16).withAlphaComponent(0.36)
@@ -63,15 +63,10 @@ NSColor.white.withAlphaComponent(0.88).setStroke()
 signal.lineWidth = 8
 signal.stroke()
 NSGraphicsContext.restoreGraphicsState()
-let lit = NSBezierPath(ovalIn: NSRect(x: 425, y: 219, width: 174, height: 174))
-NSGraphicsContext.saveGraphicsState()
-shadow.shadowColor = NSColor.white.withAlphaComponent(0.68)
-shadow.shadowBlurRadius = 38
-shadow.shadowOffset = .zero
-shadow.set()
+let lit = NSBezierPath(ovalIn: NSRect(x: 448, y: 286, width: 128, height: 128))
+// Leave the original background visible around the white lens.
 NSColor.white.setFill()
-lit.fill()
-NSGraphicsContext.restoreGraphicsState()
+NSBezierPath(ovalIn: lit.bounds.insetBy(dx: 17, dy: 17)).fill()
 // Directional reflections on the lip, fading into the sides.
 let context = NSGraphicsContext.current!.cgContext
 context.addPath(tile.cgPath)
