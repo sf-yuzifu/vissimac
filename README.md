@@ -1,6 +1,8 @@
 <div align="center">
 
-<h1><img src="packaging/vissimac-icon.svg" alt="VissiMac icon" width="48" height="48" align="absmiddle" />&nbsp;vissimac</h1>
+<img src="packaging/vissimac-icon.svg" alt="VissiMac icon" width="96" height="96" />
+
+# vissimac
 
 **Traffic microsimulation coursework, right on Apple Silicon.**
 
