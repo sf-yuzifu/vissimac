@@ -4,6 +4,8 @@
 
 面向 Apple 芯片 Mac 的 **PTV Vissim 2025 SP16 学生版**非官方兼容工具。仓库提供源码，未包含 Vissim、Windows 运行库、激活数据或可公开下载的 Metal 安装包。请先确认本人具有学校或 PTV 授予的使用资格。
 
+**暂缓公开仓库和安装包。** 中文译文、本地安装改动和二进制分发条件尚待确认。两版 .NET Framework 随附条款均要求适用的 Windows 许可，在 Wine 下的适用范围尚未确认。详见[分发审查](DISTRIBUTION.md)。
+
 ![立交桥插画](packaging/Interchange.jpg)
 
 ## 如何开始

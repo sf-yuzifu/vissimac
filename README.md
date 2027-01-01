@@ -4,6 +4,8 @@
 
 Unofficial compatibility tools for **PTV Vissim 2025 SP16 Student** on Apple Silicon. This source preview does not include Vissim, a Windows runtime, a license, or a public Metal installer. You need your own authorization from PTV or your school.
 
+**Distribution on hold.** See the [release review](DISTRIBUTION.md). The bundled translations and installation changes need rights review. Both .NET Framework installers require an applicable Windows license; use under Wine is unresolved. Keep the repository history and local images private pending clearance.
+
 ![Interchange illustration](packaging/Interchange.jpg)
 
 ## Start here
