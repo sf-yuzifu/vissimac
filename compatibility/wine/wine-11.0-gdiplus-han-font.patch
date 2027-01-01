@@ -1,0 +1,112 @@
+--- a/dlls/gdiplus/font.c
++++ b/dlls/gdiplus/font.c
+@@ -365,7 +365,11 @@
+ {
+     INT style;
+ 
+-    if (font->otm.otmTextMetrics.tmWeight > FW_REGULAR)
++    /* WinForms recreates the font as weight 700 if Medium reports Bold. */
++    if (font->otm.otmTextMetrics.tmWeight > FW_REGULAR &&
++        !(font->otm.otmTextMetrics.tmWeight == FW_MEDIUM &&
++          GetEnvironmentVariableW(L"VISSIM_CJK_WEIGHT", NULL, 0) &&
++          !wcsicmp(font->family->FamilyName, L"PingFang SC")))
+         style = FontStyleBold;
+     else
+         style = FontStyleRegular;
+@@ -726,7 +730,10 @@
+     {
+         for (i = 0; i < collection->count; i++)
+         {
+-            if (!wcsicmp(lf.lfFaceName, collection->FontFamilies[i]->FamilyName))
++            /* A TTC can expose e.g. "PingFang SC Regular" as the full name,
++             * while the installed collection stores the family "PingFang SC". */
++            if (!wcsicmp(name, collection->FontFamilies[i]->FamilyName) ||
++                !wcsicmp(lf.lfFaceName, collection->FontFamilies[i]->FamilyName))
+             {
+                 status = GdipCloneFontFamily(collection->FontFamilies[i], family);
+                 TRACE("<-- %p\n", *family);
+--- a/dlls/gdiplus/graphics.c
++++ b/dlls/gdiplus/graphics.c
+@@ -5441,6 +5441,39 @@
+ GpStatus WINGDIPAPI GdipIsVisibleRectI(GpGraphics *graphics, INT x, INT y, INT width, INT height, BOOL *result)
+ {
+     return GdipIsVisibleRect(graphics, (REAL)x, (REAL)y, (REAL)width, (REAL)height, result);
++}
++
++/* The macOS port can opt in to a named family for missing Han glyphs.
++ * MLang otherwise selects the first matching font (often Arial Unicode MS).
++ * Keep the original MLang path if any glyph is absent in the requested face. */
++static GpFont *try_han_fallback(HDC hdc, HFONT src, const WCHAR *text, int count, WORD *scratch)
++{
++    WCHAR family[LF_FACESIZE];
++    DWORD len;
++    LOGFONTW lf;
++    HFONT font, old;
++    GpFont *ret = NULL;
++    int i;
++
++    if (count <= 0 || text[0] < 0x3400 || text[0] > 0x9fff) return NULL;
++    len = GetEnvironmentVariableW(L"VISSIM_HAN_FONT", family, ARRAY_SIZE(family));
++    if (!len || len >= ARRAY_SIZE(family) || !GetObjectW(src, sizeof(lf), &lf)) return NULL;
++    lstrcpyW(lf.lfFaceName, family);
++    lf.lfCharSet = DEFAULT_CHARSET;
++    lf.lfWidth = 0;
++    if (!(font = CreateFontIndirectW(&lf))) return NULL;
++    if ((old = SelectObject(hdc, font)))
++    {
++        if (GetTextFaceW(hdc, LF_FACESIZE, lf.lfFaceName) && !wcsicmp(family, lf.lfFaceName) &&
++            GetGlyphIndicesW(hdc, text, count, scratch, GGI_MARK_NONEXISTING_GLYPHS) == count)
++        {
++            for (i = 0; i < count && scratch[i] != 0xffff; i++);
++            if (i == count && GdipCreateFontFromDC(hdc, &ret) != Ok) ret = NULL;
++        }
++        SelectObject(hdc, old);
++    }
++    DeleteObject(font);
++    return ret;
+ }
+ 
+ /* Populates gdip_font_link_info struct based on the base_font and input string */
+@@ -5489,20 +5522,21 @@
+         {
+             IMLangFontLink_GetStrCodePages(iMLFL, &info->string[progress], length - progress,
+                                             0, &string_codepages, &processed);
+-            hr = IMLangFontLink_MapFont(iMLFL, info->hdc, string_codepages, hfont, &map_hfont);
+-            if (SUCCEEDED(hr))
++            section->font = try_han_fallback(info->hdc, hfont, info->string + progress,
++                                             processed, glyph_indices + progress);
++            if (!section->font)
+             {
+-                old_font = SelectObject(info->hdc, map_hfont);
+-                stat = GdipCreateFontFromDC(info->hdc, &gpfont);
+-                SelectObject(info->hdc, old_font);
+-                IMLangFontLink_ReleaseFont(iMLFL, map_hfont);
+-                if (stat == Ok)
+-                    section->font = gpfont;
+-                else
+-                    section->font = (GpFont *)base_font;
++                section->font = (GpFont *)base_font;
++                hr = IMLangFontLink_MapFont(iMLFL, info->hdc, string_codepages, hfont, &map_hfont);
++                if (SUCCEEDED(hr))
++                {
++                    old_font = SelectObject(info->hdc, map_hfont);
++                    stat = GdipCreateFontFromDC(info->hdc, &gpfont);
++                    SelectObject(info->hdc, old_font);
++                    IMLangFontLink_ReleaseFont(iMLFL, map_hfont);
++                    if (stat == Ok) section->font = gpfont;
++                }
+             }
+-            else
+-                section->font = (GpFont *)base_font;
+         }
+ 
+         section->end = section->start + processed;
+@@ -5613,6 +5647,8 @@
+     }
+ 
+     hkprefix = format->hkprefix;
++    if (hkprefix == HotkeyPrefixShow && GetEnvironmentVariableW(L"VISSIM_HIDE_MNEMONICS", NULL, 0) &&
++        !(GetKeyState(VK_MENU) & 0x8000)) hkprefix = HotkeyPrefixHide;
+ 
+     if (hkprefix == HotkeyPrefixShow)
+     {

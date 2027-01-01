@@ -1,0 +1,92 @@
+--- a/dlls/win32u/font.c
++++ b/dlls/win32u/font.c
+@@ -49,6 +49,11 @@
+ 
+ static HKEY wine_fonts_key;
+ static HKEY wine_fonts_cache_key;
++static BOOL vissim_smooth, vissim_medium;
++static const WCHAR pingfang_regular[] = {'P','i','n','g','F','a','n','g',' ','S','C',' ','R','e','g','u','l','a','r',0};
++static const WCHAR pingfang_medium[] = {'P','i','n','g','F','a','n','g',' ','S','C',' ','M','e','d','i','u','m',0};
++static const WCHAR pingfang_semibold[] = {'P','i','n','g','F','a','n','g',' ','S','C',' ','S','e','m','i','b','o','l','d',0};
++static const WCHAR pingfang_family[] = {'P','i','n','g','F','a','n','g',' ','S','C',0};
+ HKEY hkcu_key;
+ 
+ struct font_physdev
+@@ -544,6 +549,9 @@
+     attr.SecurityDescriptor = NULL;
+     attr.SecurityQualityOfService = NULL;
+ 
++    /* Display source links can change targets after disconnecting a screen.
++     * Reopen the volatile link itself, not the previous display source. */
++    if (options & REG_OPTION_OPEN_LINK) attr.Attributes |= OBJ_OPENLINK;
+     status = NtCreateKey( &ret, MAXIMUM_ALLOWED, &attr, 0, NULL, options, disposition );
+     if (status == STATUS_OBJECT_NAME_NOT_FOUND)
+     {
+@@ -561,6 +569,7 @@
+         {
+             unsigned int subkey_options = options;
+             if (i < len) subkey_options &= ~(REG_OPTION_CREATE_LINK | REG_OPTION_OPEN_LINK);
++            attr.Attributes = (subkey_options & REG_OPTION_OPEN_LINK) ? OBJ_OPENLINK : 0;
+             nameW.Buffer = (WCHAR *)name + pos;
+             nameW.Length = (i - pos) * sizeof(WCHAR);
+             status = NtCreateKey( &ret, MAXIMUM_ALLOWED, &attr, 0, NULL, subkey_options, disposition );
+@@ -2461,6 +2470,23 @@
+ {
+     struct gdi_font *font;
+ 
++    /* No face in this TTC has NTM_BOLD. The generic tie breaker otherwise
++     * picks Ultralight and synthesizes bold on top of it. */
++    if (vissim_smooth && lf->lfHeight <= -10 && lf->lfHeight >= -28 &&
++        !facename_compare( face->family->family_name, pingfang_family, -1 ) &&
++        (lf->lfWeight > 550 || (vissim_medium && !facename_compare( face->full_name, pingfang_regular, -1 ))))
++    {
++        const WCHAR *wanted = lf->lfWeight > 550 ? pingfang_semibold : pingfang_medium;
++        struct gdi_font_face *candidate;
++        LIST_FOR_EACH_ENTRY( candidate, get_family_face_list(face->family), struct gdi_font_face, entry )
++            if (!facename_compare( candidate->full_name, wanted, -1 ))
++            {
++                face = candidate;
++                TRACE( "Vissim UI face %s at %d\n", debugstr_w(face->full_name), lf->lfHeight );
++                break;
++            }
++    }
++
+     if (!(font = alloc_gdi_font( face->file, face->data_ptr, face->data_size ))) return NULL;
+     font->fs = face->fs;
+     font->lf = *lf;
+@@ -4531,6 +4557,7 @@
+     {
+         LOGFONTW lf;
+         FMAT2 dcmat;
++        BOOL force_mono = *aa_flags == GGO_BITMAP;
+         BOOL can_use_bitmap = !!(NtGdiGetDeviceCaps( dc->hSelf, TEXTCAPS ) & TC_RA_ABLE);
+ 
+         NtGdiExtGetObjectW( hfont, sizeof(lf), &lf );
+@@ -4596,6 +4623,16 @@
+                     *aa_flags = font_smoothing;
+             }
+             *aa_flags = font_funcs->get_aa_flags( font, *aa_flags, antialias_fakes );
++            /* TextRenderer and Tahoma's small-size GASP otherwise force
++             * monochrome rendering for the entire run, including linked Han. */
++            if (vissim_smooth && !force_mono && *aa_flags == GGO_BITMAP && font->scalable &&
++                lf.lfHeight <= -10 && lf.lfHeight >= -28 &&
++                (!facename_compare( (WCHAR *)font->otm.otmpFaceName, pingfang_regular, -1 ) ||
++                 !facename_compare( (WCHAR *)font->otm.otmpFaceName, pingfang_medium, -1 ) ||
++                 !facename_compare( (WCHAR *)font->otm.otmpFaceName, pingfang_semibold, -1 ) ||
++                 !facename_compare( lf.lfFaceName, tahomaW, -1 ) ||
++                 !facename_compare( lf.lfFaceName, microsoft_sans_serifW, -1 )))
++                *aa_flags = GGO_GRAY4_BITMAP;
+         }
+         TRACE( "%p %s %d aa %x\n", hfont, debugstr_w(lf.lfFaceName), lf.lfHeight, *aa_flags );
+         pthread_mutex_unlock( &font_lock );
+@@ -4721,6 +4758,10 @@
+     HKEY key;
+     DWORD i, val, gamma = 1400;
+     UINT dpi = 0;
++    const char *weight = getenv("VISSIM_CJK_WEIGHT");
++
++    vissim_medium = weight && !strcmp( weight, "medium" );
++    vissim_smooth = vissim_medium || (weight && !strcmp( weight, "regular" ));
+ 
+     if (query_reg_ascii_value( wine_fonts_key, "AntialiasFakeBoldOrItalic",
+                                info, sizeof(value_buffer) ) && info->Type == REG_SZ)
