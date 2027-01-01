@@ -9,6 +9,73 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceTests(unittest.TestCase):
+    def test_first_run_cancel_before_system_changes(self):
+        # Exercise the packaged branch with an isolated, non-interactive dialog.
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d)
+            (home/'engine').mkdir()
+            (home/'portable.sh').write_text((ROOT/'scripts/portable.sh').read_text())
+            (home/'native.sh').write_text('exit "$SERVICE"\n')
+            original = (ROOT/'scripts/first-run.sh').read_text()
+            stub = '''
+uname() { echo arm64; }
+install_space() { return 0; }
+arch() { return "$ROSETTA"; }
+osascript() { echo "$2" > "$HOME/dialog"; echo cancel; }
+'''
+            script = home/'first-run.sh'
+            script.write_text(original.replace('ask() {',stub+'\nask() {').replace('/usr/sbin/softwareupdate','/usr/bin/false'))
+            for rosetta, service, prompt in [('1','40','Apple Rosetta'),('0','40','macOS CodeMeter'),
+                                              ('0','42','签名验证失败'),('0','0','学生版使用资格')]:
+                sp.run(['/bin/bash',script],env=dict(HOME=d,ROSETTA=rosetta,SERVICE=service),check=True,timeout=8)
+                self.assertIn(prompt,(home/'dialog').read_text())
+                (home/'dialog').unlink()
+                self.assertFalse(list(home.rglob('prefix')))
+                self.assertFalse(list(home.rglob('download')))
+
+    def test_resume_complete_ranges_and_reject_corruption(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as d:
+            cache = Path(d)/'下载 测试'
+            chunks = cache/'chunks'
+            chunks.mkdir(parents=True)
+            data = b'0123456789'
+            script = (ROOT/'scripts/fetch16.sh').read_text()
+            for key, value in dict(name='fixture',chunk=4,size=len(data),sha=hashlib.sha256(data).hexdigest()).items():
+                script = re.sub(f'^{key}=.*$',f'{key}={value}',script,flags=re.M)
+            script = script.replace('if curl ', 'if false ')
+            runner = Path(d)/'fetch16.sh'
+            runner.write_text(script)
+            for payload in (b'X'+data[1:],data):
+                for i in range(3):
+                    (chunks/f'{i:04}.part').write_bytes(payload[i*4:i*4+4])
+                proc = sp.run(['/bin/bash',runner,cache],capture_output=True,text=True,timeout=10)
+                self.assertIn('PROGRESS:10/10',proc.stdout)
+                self.assertEqual(proc.returncode,0 if data==payload else 28,proc.stderr)
+                self.assertFalse(list(chunks.glob('*.part')))
+                self.assertEqual((cache/'fixture').exists(),data==payload)
+            self.assertEqual((cache/'fixture').read_bytes(),data)
+
+    def test_preflight_space_and_lock(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = r'''
+                base="$HOME"
+                source "$1"
+                df() { echo "disk 0 0 $available 0 /"; }
+                available=12582911
+                rc=0; install_space || rc=$?
+                test "$rc" = 26
+                available=12582912
+                install_space
+                exec 9>>"$base/lock"
+                /usr/bin/lockf -s -t 0 9
+                rc=0; /usr/bin/lockf -ks -t 0 "$base/lock" true || rc=$?
+                test "$rc" = 75
+                exec 9>&-
+                /usr/bin/lockf -ks -t 0 "$base/lock" true
+            '''
+            sp.run(['/bin/bash','-eu','-c',script,'test',ROOT/'scripts/portable.sh'],env=dict(HOME=d),check=True)
+
     def test_portable_install(self):
         with tempfile.TemporaryDirectory() as d:
             script = r'''

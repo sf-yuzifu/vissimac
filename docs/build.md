@@ -32,6 +32,14 @@ At runtime `scripts/portable.sh` restricts PATH to macOS system directories. The
 
 Rosetta and native macOS CodeMeter require user approval when missing. License import is a separate consent step. The app maps `~/PTV Vissim 2025 作业` to H:. The launcher executable accepts an absolute path to an existing `.inpx` inside that folder. For interactive use, open the file via the toolbar and select the network editor tab. This build uses OpenGL. It has no Developer ID signature or notarization. Do not distribute the local image.
 
+### First-run acceptance
+
+On a clean Apple Silicon machine, copy the integrated app from the image, eject it and start it under a standard account. Use a separate test account with no `Integrated` directory or cached setup. Keep existing licenses intact. Verify cancellation before each system change and confirm that no prefix is created. Test both the network path and a verified SP16 setup in Downloads. The integrated installer checks for 12 GiB free before preparing its private runtime. The PTV progress bar counts completed ranges, including reused ranges. It can pause during slow requests and while the final digest is calculated. A bad final digest discards the cached ranges.
+
+After a network error, choose **重试** to restart the assistant and reuse complete downloads. **显示日志** selects the log in Finder. Redact local paths and license details before sharing. `.install.lock` may remain on disk: its existence does not indicate an active task. The OS releases the lock when its last holder exits. Never delete this file to force concurrent installs. Prior builds used a `running` directory; close those builds first.
+
+Record the Student window title, loaded library paths, a saved/reopened edit and an FZP from a completed run. Reopen the app without network access to check reuse. CI simulates cancellation and malformed caches; these checks do not establish a successful first installation on real hardware.
+
 ### Verify an edit and simulation
 
 Use disposable copies in a new directory. Save a baseline before editing. Rename a link in Quick View, save, quit, relaunch and inspect the field again. On a copy of the saved file enable Vehicle Record file output with SIMSEC, NO, LANE\\LINK\\NO and POS, then run to the configured end. Use a newly generated FZP from that run:
