@@ -60,7 +60,74 @@ func exportReport(_ code:Int32, _ stage:String) {
         do { try text.write(to:dest,atomically:true,encoding:.utf8) } catch { alert("无法保存诊断",error.localizedDescription) }
     }
 }
+func editor() -> NSRunningApplication? {
+    let root = bundle.bundlePath + "/Contents/Resources/engine/"
+    return NSWorkspace.shared.runningApplications.first {
+        $0.executableURL?.path.hasPrefix(root) == true && $0.activationPolicy == .regular && !$0.isTerminated && $0.localizedName == "PTV Vissim 2025"
+    }
+}
+
+func document(_ input:URL) -> URL? {
+    let file = input.resolvingSymlinksInPath().standardizedFileURL
+    guard file.isFileURL, file.pathExtension.lowercased() == "inpx",
+          file.path.rangeOfCharacter(from:CharacterSet(charactersIn:"\\:*?\"<>|\r\n")) == nil,
+          !file.pathComponents.contains(where:{$0.hasSuffix(" ") || $0.hasSuffix(".")}),
+          (try? file.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true,
+          fm.isReadableFile(atPath:file.path) else { return nil }
+    return file
+}
+
 final class PauseHandler: NSObject, NSApplicationDelegate {
+    var network:URL?
+    var nextNetwork:URL?
+    var started = false
+    var invalid = false
+    var running = false
+    var receivedLaunchEvent = false
+    func applicationShouldOpenUntitledFile(_ sender:NSApplication) -> Bool {
+        receivedLaunchEvent = true
+        return false
+    }
+    func showEditor() {
+        if let target = editor() {
+            target.unhide()
+            senderToBackground()
+            target.activate(options:[.activateAllWindows])
+        } else {
+            window.deminiaturize(nil)
+            window.makeKeyAndOrderFront(nil)
+            app.activate(ignoringOtherApps:true)
+        }
+    }
+    func senderToBackground() {
+        if running && app.activationPolicy() == .regular { app.setActivationPolicy(.accessory) }
+    }
+    func applicationDidBecomeActive(_ notification:Notification) {
+        guard running, app.modalWindow == nil else { return }
+        DispatchQueue.main.async { if self.running && app.modalWindow == nil { self.showEditor() } }
+    }
+    func applicationShouldHandleReopen(_ sender:NSApplication, hasVisibleWindows flag:Bool) -> Bool {
+        if started { showEditor() }
+        return false
+    }
+    func application(_ sender:NSApplication, open urls:[URL]) {
+        receivedLaunchEvent = true
+        guard urls.count == 1, let file = document(urls[0]) else {
+            invalid = !started
+            alert("无法打开工程","请一次选择一个可读取的 .inpx 文件。文件名和上级目录不能包含 Windows 不支持的字符。")
+            return
+        }
+        if !started { network = file; return }
+        if file == network { nextNetwork = nil; showEditor(); return }
+        guard running, editor() != nil else {
+            alert("正在准备 Vissim","请等待当前操作完成后再打开工程。")
+            return
+        }
+        if choose("打开「\(file.lastPathComponent)」？","请先在 Vissim 中保存改动并退出。选择「退出后打开」后，当前会话正常结束时会打开所选工程。",["退出后打开","返回 Vissim"]) == 0 {
+            nextNetwork = file
+            showEditor()
+        } else { nextNetwork = nil; showEditor() }
+    }
     var canPause = false
     @objc func pause(_ sender:NSButton) {
         guard canPause else { return }
@@ -71,6 +138,10 @@ final class PauseHandler: NSObject, NSApplicationDelegate {
         } else { alert("无法请求暂停","请检查磁盘空间和目录权限。") }
     }
     func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
+        if process.isRunning && running, let target = editor() {
+            showEditor(); target.terminate()
+            return .terminateCancel
+        }
         if process.isRunning && canPause {
             pause(pauseButton)
             return .terminateCancel
@@ -113,6 +184,14 @@ let maintenance = CommandLine.arguments.contains("--assistant") || NSEvent.modif
 let fresh = !exists(".ready") && !exists(".restore")
 if integrated {
     app.delegate = handler
+    // Deliver the initial Finder open-documents event before freezing the child's environment.
+    if let path = CommandLine.arguments.dropFirst().first, path.hasPrefix("/") {
+        guard let file = document(URL(fileURLWithPath:path)) else {
+            alert("无法打开工程","请选择可读取的 .inpx 文件并检查所在目录的名称。")
+            exit(1)
+        }
+        handler.network = file
+    }
     if maintenance {
         switch choose("安装与维护", "检查系统服务、运行库与主程序，或重建专用运行环境。作业目录和系统许可不会被清理。",["检查环境","修复环境","清理安装缓存","导出诊断","取消"]) {
         case 0: mode = "diagnose"
@@ -157,6 +236,7 @@ do {
     var environment = launchEnvironment
     environment["HOME"] = home.path
     environment["VISSIM_PAUSE"] = pauseURL.path
+    let snapshot = base.appendingPathComponent("screens-\(UUID().uuidString).txt")
     if integrated, let primary = NSScreen.screens.first {
         let screens = NSScreen.screens
         var target = screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? primary
@@ -164,16 +244,22 @@ do {
         let scale = environment["VISSIM_DISPLAY"] == "desktop" ? 1 : Int(target.backingScaleFactor)
         environment["VISSIM_SCREEN_SCALE"] = String(scale)
         environment["VISSIM_TARGET_CENTER"] = "\(Int(target.frame.midX)*scale),\(Int(primary.frame.maxY-target.frame.midY)*scale)"
+        environment["VISSIM_ACTIVE_SCREENS"] = "Z:" + snapshot.path.replacingOccurrences(of:"/",with:"\\")
+        func updateScreens() {
+            guard let first = NSScreen.screens.first else { return }
+            let text = NSScreen.screens.map { screen -> String in
+                let r = screen.visibleFrame
+                return [r.minX,first.frame.maxY-r.maxY,r.width,r.height].map { String(Int($0)*scale) }.joined(separator:",")
+            }.joined(separator:"\n")
+            try? text.write(to:snapshot,atomically:true,encoding:.utf8)
+        }
+        updateScreens()
+        _ = NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main) { _ in
+            DispatchQueue.main.asyncAfter(deadline:.now()+1) { if process.isRunning { updateScreens() } }
+        }
+        window.setFrameOrigin(NSPoint(x:target.visibleFrame.midX-window.frame.width/2,y:target.visibleFrame.midY-window.frame.height/2))
     }
     environment.removeValue(forKey:"VISSIM_OPEN_NETWORK")
-    if integrated, let path = CommandLine.arguments.dropFirst().first, path.hasPrefix("/") {
-        let network = URL(fileURLWithPath:path).resolvingSymlinksInPath()
-        let work = home.appendingPathComponent("PTV Vissim 2025 作业").resolvingSymlinksInPath()
-        guard network.path.hasPrefix(work.path + "/"), network.pathExtension.lowercased() == "inpx", fm.isReadableFile(atPath:network.path) else {
-            throw CocoaError(.fileReadInvalidFileName)
-        }
-        environment["VISSIM_OPEN_NETWORK"] = network.path
-    }
     process.environment = environment
     window.title = "PTV Vissim 2025"
     status.frame = NSRect(x:24,y:123,width:482,height:50)
@@ -192,7 +278,7 @@ do {
     bar.startAnimation(nil)
     window.contentView?.addSubview(status)
     window.contentView?.addSubview(bar)
-    window.center()
+    if !integrated { window.center() }
     window.makeKeyAndOrderFront(nil)
     let reader = try FileHandle(forReadingFrom:url)
     var pending = Data()
@@ -212,7 +298,9 @@ do {
         while let newline = pending.firstIndex(of:10) {
             let line = String(decoding:pending[..<newline],as:UTF8.self)
             pending.removeSubrange(...newline)
-            if line.hasPrefix("PHASE:") {
+            if line == "LiteStart: main VISSIMDialogs.HauptFenster" {
+                if let network = handler.network { NSDocumentController.shared.noteNewRecentDocumentURL(network) }
+            } else if line.hasPrefix("PHASE:") {
                 meter = Meter(); transfer = nil; ptv = nil; retrying = false
                 detail.stringValue = ""
                 bar.isIndeterminate = true
@@ -257,19 +345,36 @@ do {
             status.stringValue = retrying ? "网络不稳定，正在重试未完成的分片…" : "正在下载 PTV Vissim 2025（\(Int(bar.doubleValue))%）"
         }
         if !pauseButton.isEnabled { detail.stringValue = "已请求暂停，等待当前操作完成。" }
-        if status.stringValue.hasPrefix("正在启动"), NSWorkspace.shared.runningApplications.contains(where: { $0.executableURL?.path.hasPrefix(bundle.bundlePath + "/Contents/Resources/engine/") == true && $0.activationPolicy == .regular }) {
+        if integrated, status.stringValue.hasPrefix("正在启动"), !handler.running, editor() != nil {
+            handler.running = true
             window.orderOut(nil)
+            app.setActivationPolicy(.accessory)
         }
+        if handler.running && app.modalWindow == nil { handler.senderToBackground() }
     }
     process.terminationHandler = { p in
         DispatchQueue.main.async {
             timer.invalidate()
+            handler.running = false
+            if integrated { app.setActivationPolicy(.regular) }
+            try? fm.removeItem(at:snapshot)
             handler.canPause = false
             try? fm.removeItem(at:pauseURL)
             try? reader.close()
             window.orderOut(nil)
             try? file.close()
-            if p.terminationStatus == 29 {
+            if p.terminationStatus == 0, let next = handler.nextNetwork {
+                let launch = Process()
+                launch.executableURL = bundle.executableURL
+                launch.arguments = [next.path]
+                launch.environment = launchEnvironment
+                do { try launch.run() } catch { alert("请从 Finder 重新打开工程",error.localizedDescription) }
+            } else if p.terminationStatus == 75, integrated, editor() != nil {
+                handler.showEditor()
+                if handler.network != nil { alert("已有 Vissim 会话","请在当前窗口按 ⌘O 打开工程，或先保存并退出。") }
+            } else if p.terminationStatus == 33 {
+                alert("无法打开工程","请检查文件是否可读，或把工程和配套文件一起复制到作业文件夹。")
+            } else if p.terminationStatus == 29 {
                 alert("已暂停安装","已保留下载进度。重新打开应用继续；修复已暂停时请按住 ⌥ 重新选择修复。")
             } else if p.terminationStatus != 0 {
                 let tips: [Int32:String] = [21:"安装包校验失败，请核对下载来源。", 22:"请检查应用数据目录是否存在符号链接。", 23:"运行组件不完整，请检查磁盘空间与日志。", 27:"下载未完成，请检查网络后重新打开应用。", 28:"PTV 安装包校验失败，请重新打开应用以重新下载。"]
@@ -303,7 +408,25 @@ do {
             app.terminate(nil)
         }
     }
-    try process.run()
+    func start() {
+        guard !handler.started else { return }
+        if handler.invalid { app.terminate(nil); return }
+        handler.started = true
+        if let network = handler.network {
+            var env = process.environment ?? [:]
+            env["VISSIM_OPEN_NETWORK"] = network.path
+            process.environment = env
+        }
+        do { try process.run() } catch { alert("无法启动安装工具",error.localizedDescription); app.terminate(nil) }
+    }
+    if integrated {
+        let deadline = ProcessInfo.processInfo.systemUptime + 0.8
+        Timer.scheduledTimer(withTimeInterval:0.05,repeats:true) { timer in
+            if handler.receivedLaunchEvent || handler.network != nil || ProcessInfo.processInfo.systemUptime >= deadline {
+                timer.invalidate(); start()
+            }
+        }
+    } else { start() }
     app.run()
 } catch {
     alert("无法启动安装工具", error.localizedDescription)

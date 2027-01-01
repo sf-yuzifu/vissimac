@@ -103,12 +103,15 @@ public sealed class LiteStart : AppDomainManager {
         opened();
     }
     static void MonitorScreens(Form f) {
-        var file=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"..\..\..\logs\active-screens.txt"));
-        if (!File.Exists(file)) return;
+        var file=Environment.GetEnvironmentVariable("VISSIM_ACTIVE_SCREENS");
+        if (String.IsNullOrEmpty(file)) {
+            file=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"..\..\..\logs\active-screens.txt"));
+            if (!File.Exists(file)) return;
+        }
         var timer=new System.Windows.Forms.Timer(); timer.Interval=2500;
         f.FormClosed+=delegate {timer.Dispose();};
         timer.Tick+=delegate {
-            if(!f.Visible || f.WindowState==FormWindowState.Minimized || Control.MouseButtons!=MouseButtons.None) return;
+            if(!f.Visible || !f.Enabled || !IsWindowEnabled(f.Handle) || f.WindowState==FormWindowState.Minimized || Control.MouseButtons!=MouseButtons.None) return;
             try {
                 var first=Rectangle.Empty;
                 var title=new Rectangle(f.Left,f.Top,f.Width,56);

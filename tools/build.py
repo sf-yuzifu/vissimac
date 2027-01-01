@@ -122,6 +122,16 @@ def bundle_core(resources):
         run('codesign','--force','--sign','-',payload/path)
 
 
+def register_network(info):
+    kind = 'local.vissim2025.student.network'
+    info['UTImportedTypeDeclarations'] = [dict(UTTypeIdentifier=kind,
+        UTTypeDescription='PTV Vissim Network', UTTypeConformsTo=['public.xml'],
+        UTTypeTagSpecification={'public.filename-extension':['inpx']})]
+    info['CFBundleDocumentTypes'] = [dict(CFBundleTypeName='PTV Vissim Network',
+        CFBundleTypeRole='Editor', LSHandlerRank='Alternate', LSItemContentTypes=[kind],
+        CFBundleTypeExtensions=['inpx'])]
+
+
 def build(source, output, integrated=False):
     if output.exists():
         raise SystemExit(f'Output already exists: {output}')
@@ -134,8 +144,9 @@ def build(source, output, integrated=False):
         info = legacy(source, contents) if source else independent(contents)
         if integrated:
             info['LSMinimumSystemVersion'] = '15.0'
+            register_network(info)
             bundle_core(resources)
-        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='6')
+        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='7')
         (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
         for name in ['native', 'codemeter', 'fetch16'] + (['install', 'run-wine'] if source else ['first-run', 'dotnet48']):
             script = ROOT / 'scripts' / (name + '.sh')
