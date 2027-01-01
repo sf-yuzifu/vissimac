@@ -22,7 +22,7 @@ You can place `Setup_VISSIM_2025.00-16_x64.exe` in Downloads to reuse the matchi
 
 ## What has been tested?
 
-The previous local Metal wrapper ran on an M3, macOS 27.3, Wine 11 and DXMT 0.81. Its tested workflow includes a Chinese Student UI, 2D/3D rendering, a 60-second simulation and save/reopen. The integrated build uses patched Wine, OpenGL and custom localization. A clean-machine test remains outstanding. The basic build uses stock Wine. The installations use separate prefixes and share the coursework folder when H: is available.
+The integrated build defaults to DirectX 11 through DXMT 0.81 and Metal. Open the network editor, use its 2D/3D button and start the simulation. Local Student tests covered 2D, moving 3D vehicles, a 60-second run and returning to 2D. Quit before opening the upgraded app. No GPTK installation is required. A clean-machine test remains outstanding. The basic build uses stock Wine and OpenGL. The installations use separate prefixes and share the coursework folder when H: is available.
 
 Community files: `~/Library/Application Support/Vissim Mac Community`. If a crash left an empty `running` lock directory, first confirm Wine, setup and Vissim have stopped before removing that empty directory. For CodeMeter errors, verify the official [Wibu runtime](https://www.wibu.com/us/support/user/downloads-user-software.html). Never reset activation data to troubleshoot. Report only redacted errors, macOS version and chip.
 

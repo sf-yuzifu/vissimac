@@ -30,7 +30,13 @@ Use `make integrated` instead of `make app` in a fresh build directory, then `ma
 
 At runtime `scripts/portable.sh` restricts PATH to macOS system directories. The assistant downloads Wine Stable 11.0_1, standalone CPython 3.12.16 and 7-Zip 26.07 into `~/Library/Application Support/Vissim Mac Community/Integrated/download`, checks SHA-256 and stages the tools in `tools-11.0-1`. It installs .NET 4.8 and both architectures of VC++ 2010, 2013 and 2022 in the private prefix. Homebrew and Winetricks are unnecessary on the target Mac. Building from source still requires development tools. Allow 12 GB for setup. Verified cached downloads can be reused after interruption.
 
-Rosetta and native macOS CodeMeter require user approval when missing. License import is a separate consent step. The app maps `~/PTV Vissim 2025 作业` to H:. The launcher executable accepts an absolute path to an existing `.inpx` inside that folder. For interactive use, open the file via the toolbar and select the network editor tab. This build uses OpenGL. It has no Developer ID signature or notarization. Do not distribute the local image.
+Rosetta and native macOS CodeMeter require user approval when missing. License import is a separate consent step. The app maps `~/PTV Vissim 2025 作业` to H:. The launcher executable accepts an absolute path to an existing `.inpx` inside that folder. For interactive use, open the file via the toolbar and select the network editor tab. It has no Developer ID signature or notarization. Do not distribute the local image.
+
+### Metal acceptance
+
+`make integrated` builds the Wine 11 macOS driver with the child surface bridge and compiles the D24S8 staging adapter using LLVM and LLD. Packaging verifies the SHA-256 of the upstream DXMT 0.81 archive before extracting selected x86_64 files into `engine/metal`. This directory precedes the private Wine libraries only for the graphics launch. Each integrated launch selects DirectX 11 in its own prefix. The basic installer remains on OpenGL.
+
+Verify the copied app with `tools/smoke.py`. In the licensed Student session check for `D3D_FEATURE_LEVEL_11_0`, `D24S8 readback via R24G8_TYPELESS` with `status=00000000`, and `metal_view=` in the launch log. Switch the editor to 3D, compare moving vehicles in two frames, verify `SIMEND` and the vehicle records, then return to 2D. Use the same inputs and seed to compare the `$VEHICLE:` section with a baseline. Driver loading alone does not establish rendering or simulation correctness.
 
 ### PingFang typography
 
