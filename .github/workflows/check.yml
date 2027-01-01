@@ -6,8 +6,21 @@ jobs:
   offline:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
       - run: make check art
+      - name: Build from checkout without an installed wrapper
+        run: |
+          test "$(uname -m)" = arm64
+          test ! -e '/Applications/PTV Vissim 2025.app'
+          test ! -e '/Applications/CodeMeter.app'
+          make app
+      - name: Mount, copy and check the missing CodeMeter path
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmg-env"
+          source "$RUNNER_TEMP/dmg-env/bin/activate"
+          python3 -m pip install ds_store==1.3.1 mac_alias==2.2.2
+          make dmg
+          python3 tools/smoke.py --expect-missing
