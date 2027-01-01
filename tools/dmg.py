@@ -17,8 +17,8 @@ def mounted(image, readonly=False):
     try: yield volume
     finally: sp.run(['hdiutil','detach',volume],check=True)
 
-def decorate(v,art):
-    bg=v/'.background.tiff';shutil.copyfile(art,bg);shutil.copyfile(v/(name+'.app')/'Contents/Resources/Vissim.icns',v/'.VolumeIcon.icns');run('SetFile','-a','C',v)
+def decorate(v):
+    bg=v/'.background.tiff';run('SetFile','-a','C',v)
     with DSStore.open(str(v/'.DS_Store'),'w+') as d:
         d['.']['vSrn']=('long',1);d['.']['icvl']=(b'type','icnv')
         d['.']['bwsp']=dict(WindowBounds='{{150, 120}, {720, 480}}',ShowStatusBar=False,ShowTabView=False,ShowPathbar=False,ShowToolbar=False,ShowSidebar=False,ContainerShowSidebar=False,SidebarWidth=0)
@@ -32,8 +32,10 @@ with tempfile.TemporaryDirectory(dir=stage) as td:
     (folder/'Applications').symlink_to('/Applications')
     run('swift',lab/'InstallerArt.swift',lab/'Interchange.jpg',t/'1.tiff',t/'2.tiff');run('tiffutil','-cathidpicheck',t/'1.tiff',t/'2.tiff','-out',t/'bg.tiff')
     rw=t/'rw.dmg';result=t/(name+'.dmg')
+    shutil.copyfile(t/'bg.tiff',folder/'.background.tiff')
+    shutil.copyfile(app/'Contents/Resources/Vissim.icns',folder/'.VolumeIcon.icns')
     run('hdiutil','create','-srcfolder',folder,'-volname',name,'-fs','HFS+','-format','UDRW',rw)
-    with mounted(rw) as v:decorate(v,t/'bg.tiff')
+    with mounted(rw) as v:decorate(v)
     run('hdiutil','convert',rw,'-format','UDZO','-o',result);run('hdiutil','verify',result)
     with mounted(result,True) as v:
         run('codesign','--verify','--deep','--strict',v/app.name)

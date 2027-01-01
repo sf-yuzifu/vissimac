@@ -1,10 +1,13 @@
-.PHONY: check app art
+.PHONY: check app art dmg
 
 check:
 	python3 -B -m unittest discover -s tests -v
 
 app:
 	python3 -B tools/build.py
+
+dmg:
+	python3 -B tools/dmg.py
 
 art:
 	mkdir -p build
