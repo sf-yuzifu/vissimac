@@ -32,6 +32,12 @@ At runtime `scripts/portable.sh` restricts PATH to macOS system directories. The
 
 Rosetta and native macOS CodeMeter require user approval when missing. License import is a separate consent step. The app maps `~/PTV Vissim 2025 作业` to H:. The launcher executable accepts an absolute path to an existing `.inpx` inside that folder. For interactive use, open the file via the toolbar and select the network editor tab. This build uses OpenGL. It has no Developer ID signature or notarization. Do not distribute the local image.
 
+### PingFang typography
+
+The integrated build needs FreeType headers on the build Mac (`brew install freetype`). At runtime the patched win32u loads the x86_64 FreeType library from the private Wine package. The target Mac supplies PingFang SC. `ChineseFonts.cs` sets 9 pt menus, messages, icons and status text and a 10 pt caption, enables grayscale smoothing and uses font linking for Latin controls. Pixel rounding can change the reported size slightly. Vissim controls with explicit fonts retain their own sizes.
+
+The launcher samples the screen under the pointer at startup. The 1× profile uses 120 DPI and Medium; the 2× profile uses Wine Retina mode, 192 DPI and Regular. Both request Semibold for bold UI text. Relaunch after changing displays. `VISSIM_SCREEN_INDEX=0` selects the primary screen for diagnostics. An existing integrated prefix updates on the next launch without downloading setup again.
+
 ### First-run acceptance
 
 On a clean Apple Silicon machine, copy the integrated app from the image, eject it and start it under a standard account. Use a separate test account with no `Integrated` directory or cached setup. Keep existing licenses intact. Verify cancellation before each system change and confirm that no prefix is created. Test both the network path and a verified SP16 setup in Downloads. The integrated installer checks for 12 GiB free before preparing its private runtime. The PTV progress bar counts completed ranges, including reused ranges. It can pause during slow requests and while the final digest is calculated. A bad final digest discards the cached ranges.

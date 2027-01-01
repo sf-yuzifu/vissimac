@@ -21,7 +21,12 @@ class SourceTests(unittest.TestCase):
             def compile_or_register(cmd, **kwargs):
                 if '/target:library' in cmd:
                     (kwargs['cwd']/'LiteStart.dll').write_bytes(b'updated')
-            with patch.multiple(lab,lab=base,drive=base), patch.object(lab.sp,'run') as run:
+            (base/'windows/system32').mkdir(parents=True)
+            for module in ('user32','gdiplus','win32u'):
+                folder=base/'build-x64/dlls'/module/'x86_64-windows'
+                folder.mkdir(parents=True)
+                (folder/(module+'.dll')).write_bytes(b'fixture')
+            with patch.multiple(lab,lab=base,drive=base,private=base,retina=False), patch.object(lab.sp,'run') as run:
                 run.side_effect = sp.CalledProcessError(1,'csc')
                 with self.assertRaises(sp.CalledProcessError):
                     lab.update_ui(exe)
@@ -30,10 +35,15 @@ class SourceTests(unittest.TestCase):
                 run.side_effect = compile_or_register
                 lab.update_ui(exe)
                 self.assertEqual(dll.read_bytes(),b'updated')
-                self.assertTrue(any('MS Shell Dlg' in c.args[0] for c in run.call_args_list))
+                self.assertTrue(any('ChineseFonts.exe' in c.args[0] for c in run.call_args_list))
+                self.assertEqual((base/'.display-dpi').read_text(),'120')
                 run.reset_mock()
                 lab.update_ui(exe)
                 run.assert_not_called()
+                lab.retina=True
+                lab.update_ui(exe)
+                self.assertEqual((base/'.display-dpi').read_text(),'192')
+                self.assertFalse(any('ChineseFonts.exe' in c.args[0] for c in run.call_args_list))
 
     def test_first_run_cancel_before_system_changes(self):
         # Exercise the packaged branch with an isolated, non-interactive dialog.

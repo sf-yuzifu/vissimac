@@ -42,6 +42,14 @@ do {
     process.currentDirectoryURL = base
     var environment = ProcessInfo.processInfo.environment
     environment["HOME"] = home.path
+    if integrated, let primary = NSScreen.screens.first {
+        let screens = NSScreen.screens
+        var target = screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? primary
+        if let index = Int(environment["VISSIM_SCREEN_INDEX"] ?? ""), screens.indices.contains(index) { target = screens[index] }
+        let scale = environment["VISSIM_DISPLAY"] == "desktop" ? 1 : Int(target.backingScaleFactor)
+        environment["VISSIM_SCREEN_SCALE"] = String(scale)
+        environment["VISSIM_TARGET_CENTER"] = "\(Int(target.frame.midX)*scale),\(Int(primary.frame.maxY-target.frame.midY)*scale)"
+    }
     environment.removeValue(forKey:"VISSIM_OPEN_NETWORK")
     if integrated, let path = CommandLine.arguments.dropFirst().first, path.hasPrefix("/") {
         let network = URL(fileURLWithPath:path).resolvingSymlinksInPath()

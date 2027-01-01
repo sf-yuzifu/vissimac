@@ -23,6 +23,10 @@ env = dict(os.environ, HOME=str(lab), WINEPREFIX=str(prefix), WINEDEBUG='-all',
 for key in ('WINE','WINESERVER','WINELOADER'):
     env.pop(key,None)
 env.setdefault('VISSIM_FIT_NETWORK','1')
+retina = env.get('VISSIM_SCREEN_SCALE') == '2'
+env['VISSIM_FREETYPE'] = str(Path(env['WINEDLLPATH']).parent/'libfreetype.6.dylib')
+env.setdefault('VISSIM_CJK_WEIGHT','regular' if retina else 'medium')
+env.setdefault('VISSIM_HIDE_MNEMONICS','1')
 
 
 def check(path, sha):
@@ -103,8 +107,6 @@ def sync_inf():
 
 
 def configure(app):
-    for module in ('user32','gdiplus'):
-        shutil.copyfile(private/f'build-x64/dlls/{module}/x86_64-windows/{module}.dll',drive/f'windows/system32/{module}.dll')
     exe = app/'Exe'
     check(exe/'VISSIM250.exe','987d6b51260a3dc8d6191b3087db0770b351dcc659119231f63bcd72466703a8')
     cfg = exe/'VISSIM250.exe.config'
@@ -116,35 +118,51 @@ def configure(app):
         cfg.write_bytes(original.replace(b'<runtime>',b'<runtime>\r\n    <appDomainManagerAssembly value="LiteStart, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"/>\r\n    <appDomainManagerType value="LiteStart"/>',1))
     for name,value in [('GraphicDriverName','OpenGL 3.0'),('Language1Code','CHI')]:
         sp.run([wine,'reg','add',r'HKCU\Software\PTV AG\VISION\VISSIM\250\Properties','/v',name,'/d',value,'/f'],env=env,check=True)
-    for face in ('Segoe UI','Tahoma','Microsoft Sans Serif','Arial'):
-        sp.run([wine,'reg','add',r'HKCU\Software\Wine\Fonts\Replacements','/v',face,'/d','PingFang SC','/f'],env=env,check=True)
 
 
 def update_ui(exe):
     source = root/'compatibility/winforms/LiteStart.cs'
     installed = exe/'LiteStart.dll'
     stamp = lab/'.ui-version'
-    fonts = [(r'HKCU\Software\Wine\Fonts\Replacements', 'PingFang SC',
-              ('Microsoft YaHei','Microsoft YaHei UI','SimHei','SimSun','宋体','黑体','微软雅黑')),
-             (r'HKCU\Software\Microsoft\Windows NT\CurrentVersion\FontSubstitutes',
-              'Arial Unicode MS', ('MS Shell Dlg','MS Shell Dlg 2'))]
-    revision = hashlib.sha256(source.read_bytes()+repr(fonts).encode()).hexdigest()
-    if installed.is_file() and stamp.is_file() and stamp.read_text() == revision:
+    fonts = source.with_name('ChineseFonts.cs')
+    revision = hashlib.sha256(source.read_bytes()+fonts.read_bytes()).hexdigest()
+    dpi, mode = ('192','y') if retina else ('120','n')
+    display = lab/'.display-dpi'
+    refresh = not (installed.is_file() and stamp.is_file() and stamp.read_text() == revision)
+    if not refresh and display.is_file() and display.read_text() == dpi:
         return
-    print('PHASE:正在更新中文界面和路网视图…', flush=True)
+    print('PHASE:正在配置苹方字体和显示缩放…', flush=True)
+    if refresh:
+        install_fonts(source, fonts, installed)
+    for key,name,value,kind in [(r'HKCU\Control Panel\Desktop','LogPixels',dpi,'REG_DWORD'),
+                                (r'HKCU\Software\Wine\Mac Driver','RetinaMode',mode,'REG_SZ')]:
+        sp.run([wine,'reg','add',key,'/v',name,'/t',kind,'/d',value,'/f'],env=env,check=True,timeout=45)
+    # CLR background optimization keeps Wine's cached font and DPI settings alive.
+    # Ask just those services to stop; do not terminate other applications.
+    for arch in ('32','64'):
+        sp.run([wine,'sc','stop','clr_optimization_v4.0.30319_'+arch],env=env,timeout=20)
+    sp.run([private/'build-x64/server/wineserver','-w'],env=env,check=True,timeout=120)
+    stamp.write_text(revision)
+    display.write_text(dpi)
+    print('PHASE:正在启动 PTV Vissim 学生版…', flush=True)
+
+
+def install_fonts(source, fonts, installed):
     with tempfile.TemporaryDirectory(dir=drive) as tmp:
         stage = Path(tmp)
+        for module in ('user32','gdiplus','win32u'):
+            dll = module+'.dll'
+            shutil.copyfile(private/'build-x64/dlls'/module/'x86_64-windows'/dll,stage/dll)
+            (stage/dll).replace(drive/'windows/system32'/dll)
         shutil.copyfile(source,stage/'LiteStart.cs')
         sp.run([wine,r'C:\windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe','/nologo',
                 '/target:library','/optimize+','/out:LiteStart.dll','LiteStart.cs'],
                env=env,cwd=stage,check=True,timeout=120)
-        for key, target, faces in fonts:
-            for face in faces:
-                sp.run([wine,'reg','add',key,'/v',face,'/d',target,'/f'],
-                       env=env,check=True,timeout=45)
+        shutil.copyfile(fonts,stage/'ChineseFonts.cs')
+        sp.run([wine,r'C:\windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe','/nologo',
+                '/platform:x64','ChineseFonts.cs'],env=env,cwd=stage,check=True,timeout=120)
+        sp.run([wine,'ChineseFonts.exe'],env=env,cwd=stage,check=True,timeout=60)
         (stage/'LiteStart.dll').replace(installed)
-    stamp.write_text(revision)
-    print('PHASE:正在启动 PTV Vissim 学生版…', flush=True)
 
 
 if __name__ == '__main__':
