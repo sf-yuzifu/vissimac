@@ -8,6 +8,8 @@ Unofficial compatibility tools for **PTV Vissim 2025 SP16 Student** on Apple Sil
 
 ## Start here
 
+Developers can [build the standalone app and DMG](docs/build.md) without an older wrapper. The ad-hoc signed installer uses the experimental OpenGL path below and still downloads prerequisites and the official setup. Keep any existing same-named Metal app intact.
+
 1. Use **Code → Download ZIP**, extract it, and review `Start.command` and `scripts/first-run.sh`. On macOS 14+ open **Start.command** in Finder. This is a shell script; Terminal opens. If macOS blocks it, verify the source and follow your institution's policy. Never disable Gatekeeper.
 2. If the compatible Mac wrapper is already in Applications, the entry checks its identifier and local signature, then requests a normal launch. Ad-hoc signing does not authenticate a publisher.
 3. **New machine?** The alternative installer is experimental. It needs Rosetta, [Homebrew](https://brew.sh/), Wine Stable and Winetricks. It prompts before installing missing dependencies or downloading the official setup. Allow 10 GB and an internet connection. Wibu’s system service requires administrator approval. Follow vendor prompts, choose Student and the default installation folder. Do not run the script with sudo.

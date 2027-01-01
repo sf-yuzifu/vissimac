@@ -8,6 +8,8 @@
 
 ## 如何开始
 
+开发者可[从源码构建独立 App 和 DMG](docs/build.md)，无需旧版应用。生成的安装助手走下述实验性 OpenGL 流程，仍需下载运行库和官方安装程序。仅有本地签名，请勿覆盖已有同名 Metal 版。
+
 1. 在 GitHub 选择 **Code → Download ZIP**，解压。确认来源并检查 `Start.command` 和 `scripts/first-run.sh` 后，在 Finder 双击 **Start.command**。它会打开终端窗口。若 macOS 阻止执行，请按学校的安全策略处理，不要关闭系统安全功能。
 2. 如果「应用程序」中已有本项目的兼容版本，脚本会检查标识与本地签名，再请求正常打开应用。本地签名只能检查完整性。
 3. **首次使用的 Mac** 会进入实验性安装流程。需要 macOS 14 以上、Rosetta、[Homebrew](https://brew.sh/)、联网及至少 10 GB 可用空间。缺少 Homebrew 时需先按官网说明安装。脚本会询问是否安装 Wine Stable、Winetricks 和所需依赖。Wibu 官方安装器需要管理员批准，安装后请重新双击入口。不要用 sudo 运行脚本。
