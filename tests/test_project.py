@@ -9,6 +9,33 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceTests(unittest.TestCase):
+    def test_metal_overlay(self):
+        from unittest.mock import patch
+        from tools import prepare_lab as lab, build
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            pe = base/'metal/x86_64-windows'
+            system = base/'windows/system32'
+            exe = base/'Exe'
+            for folder in (pe,system,exe):
+                folder.mkdir(parents=True)
+            (base/'metal/d3d11.dll').write_bytes(b'proxy')
+            (pe/'dxmt11.dll').write_bytes(b'dxmt')
+            (pe/'winemetal.dll').write_bytes(b'bridge')
+            (system/'dxgi.dll').write_bytes(b'original')
+            with self.assertRaises(SystemExit):
+                build.verify_dxmt(pe/'dxmt11.dll')
+            for _ in range(2):
+                env = dict(WINEDLLPATH='wine',WINEDLLOVERRIDES='mscoree=n,b')
+                with patch.multiple(lab,private=base,drive=base,env=env), patch.object(lab.sp,'run') as run:
+                    lab.enable_metal(exe)
+                    self.assertIn('DirectX 11',run.call_args.args[0])
+                    self.assertEqual(env['WINEDLLPATH'],str(base/'metal')+os.pathsep+'wine')
+                    self.assertIn('mscoree=n,b;d3d11=n',env['WINEDLLOVERRIDES'])
+                    self.assertEqual((exe/'d3d11.dll').read_bytes(),b'proxy')
+                    self.assertEqual((system/'dxmt11.dll').read_bytes(),b'dxmt')
+                    self.assertEqual((system/'dxgi.dll').read_bytes(),b'original')
+
     def test_ui_upgrade(self):
         from unittest.mock import patch
         from tools import prepare_lab as lab

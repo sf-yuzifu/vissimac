@@ -30,6 +30,14 @@ with tempfile.TemporaryDirectory(dir=build) as d:
     res = contents/'Resources'
     if (res/'engine').is_dir():
         expected.update(('engine','tools','localization','compatibility','portable.sh'))
+        metal = res/'engine/metal'
+        for name in ('DXMT.txt','d3d11.dll','x86_64-unix/winemac.so','x86_64-unix/winemetal.so',
+                     'x86_64-windows/dxgi.dll','x86_64-windows/dxmt11.dll','x86_64-windows/winemetal.dll',
+                     'x86_64-windows/winemac.drv','x86_64-windows/d3d10core.dll'):
+            if not (metal/name).stat().st_size:
+                raise SystemExit('Empty Metal component: '+name)
+        for lib in (metal/'x86_64-unix').glob('*.so'):
+            sp.run(['codesign','--verify','--strict',lib],check=True)
         for item in res.rglob('*'):
             if item.is_symlink() or item.suffix.lower() in ('.exe','.inpx','.wibucmrau','.reg','.log'):
                 raise SystemExit(f'Unexpected payload: {item.name}')
