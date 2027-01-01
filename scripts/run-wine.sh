@@ -95,6 +95,7 @@ done
 echo "Starting Vissim: $(date +%s)"
 rc=0
 export VISSIM_LOCAL_ROOT="$ROOT"
+export VISSIM_WORK_DIR="$HOME/PTV Vissim 2025 作业"
 unset VISSIM_MENU_ZH
 if ! grep -q '^"Language1Code"="ENG"' "$PREFIX/user.reg"; then export VISSIM_MENU_ZH=1; fi
 WINELOADERNOEXEC=1 "$ROOT/wine-install/lib/wine/x86_64-unix/PTV Vissim 2025" VISSIM250.exe >> "$LOG_DIR/launch.log" 2>&1 || rc=$?

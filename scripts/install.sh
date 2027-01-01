@@ -43,6 +43,7 @@ ln -s ../drive_c prefix/dosdevices/c:
 ln -s / prefix/dosdevices/z:
 mkdir -p "$work"
 ln -s "$work" prefix/dosdevices/h:
+ln -s "$work" work
 guid=$(uuidgen)
 sed -i '' -e "s/__NEW_USER__/$account/g" -e "s/__NEW_MACHINE__/$guid/g" prefix/*.reg
 printf '%s\r\n' "$(stat -f %m wine-install/share/wine/wine.inf)" > prefix/.update-timestamp

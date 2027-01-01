@@ -42,10 +42,10 @@ text=text.replace('@implementation WineApplicationController\n','''@implementati
     if (!root.length) return nil;
     BOOL zh = env[@"VISSIM_MENU_ZH"] != nil;
     NSMenu *menu = [[[NSMenu alloc] init] autorelease];
-    NSArray *paths = @[@"work", @"app/Vissim2025/Doc/Other/Vissim - Manual - CHI.pdf"];
+    NSArray *paths = @[env[@"VISSIM_WORK_DIR"] ?: [root stringByAppendingPathComponent:@"work"], [root stringByAppendingPathComponent:@"app/Vissim2025/Doc/Other/Vissim - Manual - CHI.pdf"]];
     NSArray *titles = zh ? @[@"打开作业文件夹", @"打开中文手册"] : @[@"Open Coursework Folder", @"Open Chinese Manual"];
     for (NSUInteger i=0;i<paths.count;i++) {
-        NSString *path = [root stringByAppendingPathComponent:paths[i]];
+        NSString *path = paths[i];
         if (![[NSFileManager defaultManager] fileExistsAtPath:path]) continue;
         NSMenuItem *entry = [menu addItemWithTitle:titles[i] action:@selector(openVissimLocation:) keyEquivalent:@""];
         entry.target = self;
