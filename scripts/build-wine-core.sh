@@ -17,9 +17,13 @@ fi
 test "$(shasum -a 256 < wine11.tar.gz | awk '{print $1}')" = f09e8153aa46a581d2b56a5b1363b04832070b9409d9244a68cf482b243ff14a
 if [ ! -d "$src" ]; then
     tar -xzf wine11.tar.gz
-    patch -d "$src" -p1 -i "$root/compatibility/wine/wine-11.0-ntdll-rosetta-dr-watchpoint.patch"
 fi
-patch -d "$src" -p1 -R -f --dry-run -i "$root/compatibility/wine/wine-11.0-ntdll-rosetta-dr-watchpoint.patch"
+for part in ntdll-rosetta-dr-watchpoint user32-setgestureconfig; do
+    file="$root/compatibility/wine/wine-11.0-$part.patch"
+    if ! patch -d "$src" -p1 -R -f --dry-run -i "$file" >/dev/null 2>&1; then
+        patch -d "$src" -p1 -f -i "$file"
+    fi
+done
 mkdir -p "$build"
 cd "$build"
 if [ ! -f Makefile ]; then
@@ -27,5 +31,5 @@ if [ ! -f Makefile ]; then
         --enable-archs=x86_64 --with-mingw=clang --disable-tests --without-freetype
 fi
 make -j5 loader/wine server/wineserver dlls/ntdll/ntdll.so dlls/ntdll/x86_64-windows/ntdll.dll \
-    nls/all loader/wine.inf dlls/apisetschema/all
+    nls/all loader/wine.inf dlls/apisetschema/all dlls/user32/x86_64-windows/user32.dll
 server/wineserver --version
