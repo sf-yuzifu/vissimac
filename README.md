@@ -8,7 +8,11 @@ Unofficial compatibility tools for **PTV Vissim 2025 SP16 Student** on Apple Sil
 
 ## Start here
 
-Developers can [build the standalone app and DMG](docs/build.md) without an older wrapper. The ad-hoc signed installer uses the experimental OpenGL path below and still downloads prerequisites and the official setup. Keep any existing same-named Metal app intact.
+**Integrated test DMG (`make integrated`):** copy the app to its own local directory and open it. Allow 12 GB and internet access. The assistant downloads verified private copies of Wine, Python and 7-Zip and installs Microsoft runtimes after consent. No Terminal, Homebrew, Winetricks or manual Wine setup is needed. Rosetta and CodeMeter require system approval if missing. Student license import requires separate confirmation. Keep any existing same-named Metal app intact.
+
+### Legacy source entry
+
+The source ZIP contains no built app. See [build notes](docs/build.md). The following prerequisites apply to `Start.command` and the basic `make app` build.
 
 1. Use **Code → Download ZIP**, extract it, and review `Start.command` and `scripts/first-run.sh`. On macOS 14+ open **Start.command** in Finder. This is a shell script; Terminal opens. If macOS blocks it, verify the source and follow your institution's policy. Never disable Gatekeeper.
 2. If the compatible Mac wrapper is already in Applications, the entry checks its identifier and local signature, then requests a normal launch. Ad-hoc signing does not authenticate a publisher.
@@ -18,7 +22,7 @@ You can place `Setup_VISSIM_2025.00-16_x64.exe` in Downloads to reuse the matchi
 
 ## What has been tested?
 
-The previous local Metal wrapper ran on an M3, macOS 27.3, Wine 11 and DXMT 0.81. Its tested workflow includes a Chinese Student UI, 2D/3D rendering, a 60-second simulation and save/reopen. **The new community installer uses stock Wine and OpenGL. It has not passed a clean-machine test and does not install the Metal patches or custom localization.** Homebrew may provide a newer Wine. The native and community installations use separate prefixes. The community path shares the coursework folder when H: is available.
+The previous local Metal wrapper ran on an M3, macOS 27.3, Wine 11 and DXMT 0.81. Its tested workflow includes a Chinese Student UI, 2D/3D rendering, a 60-second simulation and save/reopen. The integrated build uses patched Wine, OpenGL and custom localization. A clean-machine test remains outstanding. The basic build uses stock Wine. The installations use separate prefixes and share the coursework folder when H: is available.
 
 Community files: `~/Library/Application Support/Vissim Mac Community`. If a crash left an empty `running` lock directory, first confirm Wine, setup and Vissim have stopped before removing that empty directory. For CodeMeter errors, verify the official [Wibu runtime](https://www.wibu.com/us/support/user/downloads-user-software.html). Never reset activation data to troubleshoot. Report only redacted errors, macOS version and chip.
 

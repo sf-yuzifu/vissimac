@@ -28,7 +28,9 @@ With `ds_store` and `mac_alias` installed in a local Python environment and `Set
 
 Use `make integrated` instead of `make app` in a fresh build directory, then `make dmg` and `python3 tools/smoke.py` in the packaging environment above. This target builds the extractor and Wine components described below and packages their required files, including dereferenced Wine NLS data. It uses the same app name as the previous builds. Keep it in a separate folder.
 
-The integrated app still requires Wine Stable **11.0**, Python 3, 7-Zip, Rosetta, Winetricks and macOS CodeMeter. It uses `~/Library/Application Support/Vissim Mac Community/Integrated`, downloads the signed-vendor inputs locally and asks for consent before setup and any license import. It maps `~/PTV Vissim 2025 作业` to H:. The launcher executable accepts an absolute path to an existing `.inpx` inside that folder. For interactive use, open the file via the toolbar and select the network editor tab. This build uses OpenGL. It has no Developer ID signature or notarization. Do not distribute the local image.
+At runtime `scripts/portable.sh` restricts PATH to macOS system directories. The assistant downloads Wine Stable 11.0_1, standalone CPython 3.12.16 and 7-Zip 26.07 into `~/Library/Application Support/Vissim Mac Community/Integrated/download`, checks SHA-256 and stages the tools in `tools-11.0-1`. It installs .NET 4.8 and both architectures of VC++ 2010, 2013 and 2022 in the private prefix. Homebrew and Winetricks are unnecessary on the target Mac. Building from source still requires development tools. Allow 12 GB for setup. Verified cached downloads can be reused after interruption.
+
+Rosetta and native macOS CodeMeter require user approval when missing. License import is a separate consent step. The app maps `~/PTV Vissim 2025 作业` to H:. The launcher executable accepts an absolute path to an existing `.inpx` inside that folder. For interactive use, open the file via the toolbar and select the network editor tab. This build uses OpenGL. It has no Developer ID signature or notarization. Do not distribute the local image.
 
 ### Verify an edit and simulation
 

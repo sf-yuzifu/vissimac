@@ -8,7 +8,11 @@
 
 ## 如何开始
 
-开发者可[从源码构建独立 App 和 DMG](docs/build.md)，无需旧版应用。生成的安装助手走下述实验性 OpenGL 流程，仍需下载运行库和官方安装程序。仅有本地签名，请勿覆盖已有同名 Metal 版。
+**集成测试镜像（`make integrated`）**：将 `PTV Vissim 2025.app` 从镜像拖到本地独立文件夹，双击打开。首次运行需联网并预留 12 GB。确认条款后，助手会下载并校验 Wine、Python、7-Zip 和微软运行库，存放在 `~/Library/Application Support/Vissim Mac Community/Integrated`。无需终端、Homebrew、Winetricks 或手动配置 Wine。缺少 Rosetta 或 CodeMeter 时请按提示批准系统安装；学生许可导入另行确认。仅有本地签名，请勿覆盖已有同名 Metal 版。
+
+### 源码入口（旧的实验流程）
+
+GitHub 源码 ZIP 不含集成应用。开发者可[从源码构建 App 和 DMG](docs/build.md)。直接运行源码中的 `Start.command` 或使用 `make app` 生成的基础版，仍有以下依赖：
 
 1. 在 GitHub 选择 **Code → Download ZIP**，解压。确认来源并检查 `Start.command` 和 `scripts/first-run.sh` 后，在 Finder 双击 **Start.command**。它会打开终端窗口。若 macOS 阻止执行，请按学校的安全策略处理，不要关闭系统安全功能。
 2. 如果「应用程序」中已有本项目的兼容版本，脚本会检查标识与本地签名，再请求正常打开应用。本地签名只能检查完整性。
@@ -17,7 +21,7 @@
 
 ## 哪些功能可以使用？
 
-此前本机 Metal 版在 M3、macOS 27.3、Wine 11、DXMT 0.81 下验证过中文界面、二维和三维显示、60 秒仿真与存盘重开。**公开源码的新装路径使用标准 Wine 和 OpenGL，尚未通过新机完整验收，不会自动获得 Metal 补丁和增强汉化。** Homebrew 安装的 Wine 版本可能变化。
+此前本机 Metal 版在 M3、macOS 27.3、Wine 11、DXMT 0.81 下验证过中文界面、二维和三维显示、60 秒仿真与存盘重开。集成版使用带补丁的 Wine、增强汉化和 OpenGL，尚未通过另一台新机的完整验收。基础版走标准 Wine 路径。
 
 实验安装目录为 `~/Library/Application Support/Vissim Mac Community`，与旧版分离。若 H: 未被占用，会映射到 `~/PTV Vissim 2025 作业`。请先用副本验证保存和重开，旧版软件可能无法打开 SP16 保存的文件。
 
