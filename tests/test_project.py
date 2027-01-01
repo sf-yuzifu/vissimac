@@ -1,0 +1,64 @@
+from pathlib import Path
+import re
+import subprocess as sp
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SourceTests(unittest.TestCase):
+    def test_scripts(self):
+        for f in [ROOT/'Start.command', *(ROOT/'scripts').glob('*.sh')]:
+            sp.run(['/bin/bash', '-n', f], check=True)
+        self.assertTrue((ROOT/'Start.command').stat().st_mode & 0o111)
+
+    def test_swift(self):
+        sp.run(['swiftc', '-typecheck', ROOT/'launcher/Launcher.swift'], check=True)
+
+    def test_setup_identity(self):
+        scripts = ROOT/'scripts'
+        sha = re.search(r'^sha=([a-f0-9]{64})$', (scripts/'fetch16.sh').read_text(), re.M)[1]
+        for name in ['first-run.sh', 'install.sh']:
+            self.assertIn(sha, (scripts/name).read_text())
+
+    def test_reject_wrong_setup_and_existing_target(self):
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            exe = tmp/'wrong.exe'
+            exe.write_bytes(b'not an installer')
+            target = tmp/'安装 测试'
+            cmd = ['bash', ROOT/'scripts/install.sh', target, exe, tmp/'work']
+            self.assertEqual(sp.run(cmd).returncode, 21)
+            self.assertFalse(target.exists())
+            target.mkdir()
+            (target/'keep').touch()
+            self.assertEqual(sp.run(cmd).returncode, 22)
+            self.assertTrue((target/'keep').exists())
+
+    def test_language_patch(self):
+        with tempfile.TemporaryDirectory() as d:
+            exe, original, patch = (Path(d)/n for n in ('apply', 'text', 'patch'))
+            sp.run(['swiftc', ROOT/'launcher/Apply.swift', '-o', exe], check=True)
+            original.write_bytes(b'one\r\ntwo\r\n')
+            patch.write_bytes('1\n+中文 %s\r\n'.encode())
+            sp.run([exe, original, patch], check=True)
+            before = original.read_bytes()
+            self.assertEqual(before, 'two\r\n中文 %s\r\n'.encode())
+            patch.write_bytes(b'+partial\n999\n')
+            self.assertEqual(sp.run([exe, original, patch]).returncode, 65)
+            self.assertEqual(original.read_bytes(), before)
+
+    def test_no_private_artifacts_in_history(self):
+        objects = sp.check_output(['git', 'rev-list', '--objects', '--all'], cwd=ROOT).splitlines()
+        for line in objects:
+            oid, _, path = line.partition(b' ')
+            if not path or sp.check_output(['git','cat-file','-t',oid], cwd=ROOT).strip() != b'blob':
+                continue
+            self.assertNotRegex(path.lower(), rb'\.(exe|dll|pkg|dmg|reg|inpx|inp0|layx|db|log|delta|wibucmrau|gz|zip|p12)$')
+            data = sp.check_output(['git','cat-file','blob',oid], cwd=ROOT)
+            self.assertLess(len(data), 1024*1024)
+            if path == b'packaging/Interchange.jpg':
+                continue
+            self.assertNotIn(b'\0', data)
+            self.assertNotRegex(data, rb'/Users/[\w.-]+/|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----')
