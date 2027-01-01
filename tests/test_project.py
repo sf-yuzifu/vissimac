@@ -260,7 +260,8 @@ osascript() { echo "$2" > "$HOME/dialog"; echo cancel; }
             self.assertNotRegex(path.lower(), rb'\.(exe|dll|pkg|dmg|reg|inpx|inp0|layx|db|log|delta|wibucmrau|gz|zip|p12)$')
             data = sp.check_output(['git','cat-file','blob',oid], cwd=ROOT)
             self.assertLess(len(data), 1024*1024)
-            if path == b'packaging/Interchange.jpg':
+            if path in (b'packaging/Interchange.jpg',b'packaging/AppIcon.jpg'):
+                self.assertTrue(data.startswith(b'\xff\xd8'))
                 continue
             self.assertNotIn(b'\0', data)
             self.assertNotRegex(data, rb'/Users/[\w.-]+/|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----')
