@@ -15,7 +15,11 @@ ready() {
     [[ $value =~ ^0x[0-9a-fA-F]+$ ]] && (( value >= 528040 )) &&
         "$WINE" 'C:\windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /help >/dev/null
 }
-if [ -f "$WINEPREFIX/system.reg" ] && ready; then exit 0; fi
+roots() {
+    "$WINE" reg add 'HKLM\Software\Microsoft\.NETFramework' /v InstallRoot /d 'C:\windows\Microsoft.NET\Framework64\' /reg:64 /f
+    "$WINE" reg add 'HKLM\Software\Microsoft\.NETFramework' /v InstallRoot /d 'C:\windows\Microsoft.NET\Framework\' /reg:32 /f
+}
+if [ -f "$WINEPREFIX/system.reg" ] && ready; then roots; exit 0; fi
 mkdir -p "$cache"
 if [ ! -f "$cache/$file" ]; then
     tmp=$(mktemp "$cache/dotnet.XXXXXXXX")
@@ -33,4 +37,5 @@ trap 'rm -rf "$stage"; "$WINE" winecfg -v win10' EXIT
 cp "$cache/$file" "$stage/setup48.exe"
 WINEDLLOVERRIDES='winemenubuilder.exe=d;fusion=b;mshtml=' "$WINE" "C:\\${stage##*/}\\setup48.exe" /q /norestart /log 'C:\install48.log'
 export WINEDLLOVERRIDES='winemenubuilder.exe=d;mscoree=n,b'
+roots
 ready
