@@ -11,6 +11,18 @@ from tools import oss_audit as audit, oss_sources as sources, oss_notices as not
 
 
 class DistributionTests(unittest.TestCase):
+    def test_original_language_files_untouched(self):
+        from tools import prepare_lab as lab
+        with tempfile.TemporaryDirectory() as d, patch.object(lab,'root',Path(d)), \
+                patch.object(lab.sp,'run') as run:
+            src = Path(d)/'app'
+            (src/'Exe').mkdir(parents=True)
+            original = src/'Exe/sample.txt'
+            original.write_bytes(b'original')
+            lab.apply_local_translations(src,Path(d))
+            run.assert_not_called()
+            self.assertEqual(original.read_bytes(),b'original')
+
     def test_notices_fail_closed(self):
         with tempfile.TemporaryDirectory() as d:
             folder = Path(d)/'Notices'

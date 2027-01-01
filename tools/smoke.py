@@ -29,7 +29,9 @@ with tempfile.TemporaryDirectory(dir=build) as d:
     expected = {'native.sh', 'first-run.sh', 'dotnet48.sh', 'codemeter.sh', 'fetch16.sh', 'LICENSE', 'Vissim.icns'}
     res = contents/'Resources'
     if (res/'engine').is_dir():
-        expected.update(('engine','tools','localization','compatibility','portable.sh','Notices'))
+        expected.update(('engine','tools','compatibility','portable.sh','Notices'))
+        if plistlib.loads((contents/'Info.plist').read_bytes()).get('VissimLocalTranslations') is True:
+            expected.add('localization')
         from oss_notices import check
         check(res/'Notices')
         if (res/'LICENSE').read_bytes() != (build.parent/'LICENSE').read_bytes():

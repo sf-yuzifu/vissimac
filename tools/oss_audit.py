@@ -55,7 +55,11 @@ def inspect_app(app):
     res = app/'Contents/Resources'
     check(res/'Notices')
     sources = {n:ROOT/'scripts'/n for n in SCRIPTS}
-    for n in LOCAL + ['tools/prepare_lab.py','compatibility/winforms/LiteStart.cs',
+    info = plistlib.loads((app/'Contents/Info.plist').read_bytes())
+    enhanced = info.get('VissimLocalTranslations') is True
+    if (res/'localization').exists() != enhanced:
+        raise ValueError('Translation payload differs from build configuration')
+    for n in (LOCAL if enhanced else []) + ['tools/prepare_lab.py','compatibility/winforms/LiteStart.cs',
                       'compatibility/winforms/ChineseFonts.cs','LICENSE']:
         sources[n] = ROOT/n
     sources['engine/metal/DXMT.txt'] = ROOT/'licenses/DXMT.txt'

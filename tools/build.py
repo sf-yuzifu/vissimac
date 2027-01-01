@@ -97,7 +97,7 @@ def verify_dxmt(archive):
         raise SystemExit('DXMT 0.81 checksum mismatch')
 
 
-def bundle_core(resources):
+def bundle_core(resources, enhanced=False):
     if __package__:
         from .oss_notices import install
     else:
@@ -118,8 +118,10 @@ def bundle_core(resources):
         dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copy(core/name,dest)
     shutil.copy(ROOT/'private/innoextract',payload/'innoextract')
-    for name in ['tools/prepare_lab.py','compatibility/winforms/LiteStart.cs','compatibility/winforms/ChineseFonts.cs',
-                 'localization/localize.py','localization/zh_terms.py','localization/zh-sp16.txt','localization/zh-ui.txt']:
+    inputs = ['tools/prepare_lab.py','compatibility/winforms/LiteStart.cs','compatibility/winforms/ChineseFonts.cs']
+    if enhanced:
+        inputs += ['localization/localize.py','localization/zh_terms.py','localization/zh-sp16.txt','localization/zh-ui.txt']
+    for name in inputs:
         dest = resources/name
         dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(ROOT/name,dest)
@@ -141,7 +143,9 @@ def register_network(info):
         CFBundleTypeExtensions=['inpx'])]
 
 
-def build(source, output, integrated=False):
+def build(source, output, integrated=False, enhanced=False):
+    if enhanced and not integrated:
+        raise ValueError('Local translations require --integrated')
     if output.exists():
         raise SystemExit(f'Output already exists: {output}')
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -154,8 +158,9 @@ def build(source, output, integrated=False):
         if integrated:
             info['LSMinimumSystemVersion'] = '15.0'
             register_network(info)
-            bundle_core(resources)
-        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='12')
+            info['VissimLocalTranslations'] = enhanced
+            bundle_core(resources, enhanced)
+        info.update(CFBundleExecutable='VissimLauncher', CFBundleShortVersionString='0.4.0', CFBundleVersion='13')
         (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
         for name in ['native', 'codemeter', 'fetch16'] + (['install', 'run-wine'] if source else ['first-run', 'dotnet48']):
             script = ROOT / 'scripts' / (name + '.sh')
@@ -177,5 +182,6 @@ if __name__ == '__main__':
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--source', type=Path, help='Explicit private 0.3.2 Metal wrapper')
     group.add_argument('--integrated', action='store_true', help='Include locally built Wine core and extractor')
+    parser.add_argument('--local-translations', action='store_true', help='Private integrated test only')
     args = parser.parse_args()
-    build(args.source.resolve(strict=True) if args.source else None, ROOT / 'build' / NAME, args.integrated)
+    build(args.source.resolve(strict=True) if args.source else None, ROOT / 'build' / NAME, args.integrated, args.local_translations)

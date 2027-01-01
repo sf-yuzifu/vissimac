@@ -38,6 +38,14 @@ def check(path, sha):
         raise SystemExit(f'Wrong file: {path.name}')
 
 
+def apply_local_translations(src, stage):
+    if not (root/'localization').is_dir():
+        return
+    sp.run([sys.executable,'-E','-s','-B',root/'localization/localize.py',src,stage/'zh'],check=True)
+    for f in (stage/'zh').iterdir():
+        shutil.copyfile(f,src/'Exe'/f.name)
+
+
 def prepare():
     if not (drive/'windows/Microsoft.NET/Framework64/v4.0.30319/clr.dll').is_file():
         raise SystemExit('Install .NET 4.8 in private/direct48/prefix first')
@@ -54,9 +62,7 @@ def prepare():
             folder = 'code$GetAppDir$'
             sp.run([private/'innoextract','-s','-I',folder,'-d',stage,setup],check=True)
             src = stage/folder
-            sp.run([sys.executable,'-E','-s','-B',root/'localization/localize.py',src,stage/'zh'],check=True)
-            for f in (stage/'zh').iterdir():
-                shutil.copyfile(f,src/'Exe'/f.name)
+            apply_local_translations(src, stage)
             for name, old, new, sha in [
                 ('defaults.layx',b'zoom2D="nan(ind)"',b'zoom2D="1"','f0499c172aadd33cc528056d7efbceb301c12f6f1d5b68d433549a2c4312533b'),
                 ('defaults.inpx',b'<managedLanes writeFile="false"/>',b'','1f3cb090ebd66e351a222394fce5e17b94cee003160b94951b5b9d9f03b5f9d4')]:
