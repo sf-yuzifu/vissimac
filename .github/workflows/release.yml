@@ -1,0 +1,91 @@
+name: Build Draft DMG Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.4.0-beta.1)'
+        required: true
+        default: 'v0.4.0-beta.1'
+      title:
+        description: 'Release title (optional)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-dmg:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify clean Apple Silicon host and install build tools
+        run: |
+          test "$(uname -m)" = arm64
+          test ! -e /Applications/CodeMeter.app
+          test ! -e '/Applications/Wine Stable.app'
+          test ! -e '/Applications/VissiMac.app'
+          test ! -e '/Applications/PTV Vissim 2025.app'
+          brew install bison llvm lld freetype cmake
+
+      - name: Run offline tests, history review, and source candidate archive
+        run: make history-check check source-candidate
+
+      - name: Build integrated VissiMac.app, package VissiMac.dmg, and audit
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmg-env"
+          source "$RUNNER_TEMP/dmg-env/bin/activate"
+          python3 -m pip install ds_store==1.3.1 mac_alias==2.2.2
+          make integrated > "$RUNNER_TEMP/build.log" 2>&1 || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
+          make dmg
+          make oss-audit
+          python3 -B tools/smoke.py --expect-missing
+
+      - name: Create Draft Pre-release with VissiMac.dmg
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          release_title="${TITLE:-VissiMac ${TAG}}"
+          dmg_sha=$(awk '{print $1}' build/VissiMac.sha256)
+          src_sha=$(awk '{print $1}' private/oss-review/source-candidate.sha256)
+          python3 - "$TAG" "$dmg_sha" "$src_sha" "$RUNNER_TEMP/notes.md" <<'PY'
+          import sys
+          tag, dmg_sha, src_sha, out = sys.argv[1:5]
+          notes = f"""## VissiMac {tag} (Beta · Apple Silicon macOS 15.0+)
+
+          ### 简体中文
+          - **一键安装**：下载 `VissiMac.dmg`，打开后将 `VissiMac.app` 拖入 **应用程序（Applications）**。
+          - **首次打开（未公证提示）**：因未购买 Apple Developer ID 公证，若 macOS 提示无法验证开发者，请右键「打开」或在 **系统设置 → 隐私与安全性** 点击「仍要打开」（或在终端执行 `xattr -cr /Applications/VissiMac.app`）。
+          - **自动中英文切换**：界面、安装向导与 Vissim 初始语言自动跟随 macOS 系统语言。
+          - **合规说明**：本镜像仅含开源兼容层（Wine 11.0 补丁核心、DXMT 0.81、innoextract 与完整开源许可声明），**不含**任何 PTV Vissim、Microsoft 或 Wibu 闭源安装包与许可；首次启动时在用户同意条款后从各官方站点直连下载并校验 SHA-256。
+
+          ### English
+          - **Easy install**: Download `VissiMac.dmg`, open it, and drag `VissiMac.app` into **Applications**.
+          - **First launch (macOS Gatekeeper)**: This ad-hoc signed open-source build is not Apple-notarized. Right-click → **Open**, use **System Settings → Privacy & Security → Open Anyway**, or run `xattr -cr /Applications/VissiMac.app` once.
+          - **Auto bilingual UI**: Launcher dialogs, progress status, and initial Vissim language automatically follow macOS language settings.
+          - **Scope & disclaimer**: Bundles open-source compatibility components only (patched Wine 11.0 core, DXMT 0.81, innoextract, and full notices). Contains **zero** PTV Vissim, Microsoft, or Wibu binaries or licenses; vendor components are fetched directly from official servers with SHA-256 checks after user consent.
+
+          ### Checksums (SHA-256)
+          - `VissiMac.dmg`: `{dmg_sha}`
+          - `source-candidate.tar`: `{src_sha}`
+          """
+          open(out, 'w', encoding='utf-8').write(notes)
+          PY
+          gh release create "$TAG" \
+            build/VissiMac.dmg \
+            build/VissiMac.sha256 \
+            private/oss-review/source-candidate.tar \
+            private/oss-review/source-candidate.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --draft \
+            --prerelease \
+            --title "$release_title" \
+            --notes-file "$RUNNER_TEMP/notes.md"
