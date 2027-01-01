@@ -51,7 +51,7 @@ def audit(app):
             raise ValueError('Local home path in '+path.name)
     for i, path in enumerate(native):
         arch = 'arm64' if i < 2 else 'x86_64'
-        sp.run(['lipo','-verify_arch',arch,path],check=True)
+        sp.run(['lipo',path,'-verify_arch',arch],check=True)
         commands = sp.check_output(['otool','-l',path],text=True)
         version = check_commands(path.name,commands,(15,0),{p.name for p in native if p.suffix=='.so'})
         print(f'{path.name}: {arch}, minimum macOS {version}')
