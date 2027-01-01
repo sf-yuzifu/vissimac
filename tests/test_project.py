@@ -9,6 +9,33 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceTests(unittest.TestCase):
+    def test_portable_install(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = r'''
+                source "$1"
+                base="$HOME/自动 安装"
+                portable_paths
+                [[ $PATH == /usr/bin:/bin:/usr/sbin:/sbin && -z ${PYTHONHOME:-} ]]
+                [[ $WINE == "$base/"* && $python == "$base/"* && $VISSIM_7ZIP == "$base/"* ]]
+                export WINEPREFIX="$base/prefix"
+                mkdir -p "$cache" "$WINEPREFIX/drive_c/windows/"{system32,syswow64}
+                curl() { printf invalid > "${@: -2:1}"; }
+                rc=0
+                verified_download file bad https://invalid.example || rc=$?
+                [[ $rc == 21 && ! -e "$cache/file" ]]
+                for dir in system32 syswow64; do
+                    for dll in msvcr100 msvcr120 msvcp140 vcruntime140; do
+                        echo test > "$WINEPREFIX/drive_c/windows/$dir/$dll.dll"
+                    done
+                done
+                verified_download() { [[ ${#2} == 64 && $3 == https://download.*microsoft.com/* ]] || exit 1; touch "$cache/$1"; }
+                WINE=/usr/bin/true WINESERVER=/usr/bin/true
+                portable_vc
+            '''
+            result = sp.check_output(['/bin/bash','-eu','-c',script,'test',ROOT/'scripts/portable.sh'],
+                                     env=dict(HOME=d, LC_ALL='en_US.UTF-8', PYTHONHOME='/invalid'),text=True)
+            self.assertEqual(result.count('PHASE:'),6)
+
     def test_run_record(self):
         from tools.check_run import verify
         with tempfile.TemporaryDirectory() as d:
