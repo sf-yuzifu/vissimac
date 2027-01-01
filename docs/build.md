@@ -26,6 +26,8 @@ With `ds_store` and `mac_alias` installed in a local Python environment and `Set
 
 ## Component development
 
+For a local integration test with authorization to use SP16, install CMake, Boost and zstd on the build Mac via Homebrew. Run `bash scripts/build-extractor.sh`, place the official `Setup_VISSIM_2025.00-16_x64.exe` in `private/` (or run `bash scripts/fetch16.sh "$PWD/private"`), then run `python3 -B tools/verify_sp16.py`. Allow about 5 GB of free space. This checks the installer hash, extracts fresh files to a temporary directory, checks the program and Student attachment, regenerates four Chinese files and compares all four hashes. It never imports a license or starts Vissim. The extractor targets the build host and is not bundled in the app. Check dependency licenses and deployment targets before distributing any binaries.
+
 * `compatibility/wine/`: seven patches targeting Wine's `wine-11.0` source (`git apply --check` first). `host.py --help` documents relinking inputs. It expects an already patched x86-64 macOS build tree with loader and driver objects. Rebuilding the driver changes the SHA-256 checked by `scripts/run-wine.sh`; review the new artifact before updating that value.
 * `compatibility/metal/`: the Wine client surface bridge and the Direct3D staging texture adapter. The adapter loads DXMT under `dxmt11.dll`; GPU depth attachments are left intact. The community OpenGL route does not use them.
 * `compatibility/winforms/LiteStart.cs`: .NET Framework 4.8 start page and display recovery. The local packaging path still uses the existing compiled DLL.
