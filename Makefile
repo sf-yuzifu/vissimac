@@ -1,4 +1,7 @@
-.PHONY: check app art dmg integrated oss-sources source-candidate oss-audit release-check
+.PHONY: check app art dmg integrated oss-sources source-candidate oss-audit release-check history-check
+
+history-check:
+	python3 -B tools/history_review.py
 
 oss-sources:
 	python3 -B tools/oss_sources.py --fetch
