@@ -1,4 +1,9 @@
-.PHONY: check app art dmg
+.PHONY: check app art dmg integrated
+
+integrated:
+	bash scripts/build-extractor.sh
+	bash scripts/build-wine-core.sh
+	python3 -B tools/build.py --integrated
 
 check:
 	python3 -B -m unittest discover -s tests -v

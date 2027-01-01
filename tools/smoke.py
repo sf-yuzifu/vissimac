@@ -27,6 +27,14 @@ with tempfile.TemporaryDirectory(dir=build) as d:
     if plistlib.loads((contents / 'Info.plist').read_bytes())['CFBundleIdentifier'] != 'local.vissim2025.student.community':
         raise SystemExit('Expected the standalone build')
     expected = {'native.sh', 'first-run.sh', 'dotnet48.sh', 'codemeter.sh', 'fetch16.sh', 'LICENSE', 'Vissim.icns'}
+    res = contents/'Resources'
+    if (res/'engine').is_dir():
+        expected.update(('engine','tools','localization','compatibility'))
+        for item in res.rglob('*'):
+            if item.is_symlink() or item.suffix.lower() in ('.exe','.inpx','.wibucmrau','.reg','.log'):
+                raise SystemExit(f'Unexpected payload: {item.name}')
+        for item in ('innoextract','build-x64/server/wineserver','build-x64/loader/wine'):
+            sp.run([res/'engine'/item,'--version'],check=True,timeout=15)
     if {p.name for p in (contents / 'Resources').iterdir()} != expected:
         raise SystemExit('Unexpected resources')
     result = sp.run([contents / 'MacOS/VissimLauncher', '--preflight'], cwd=home,
