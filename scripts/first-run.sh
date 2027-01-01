@@ -3,6 +3,7 @@
 set -euo pipefail
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 scripts=$(cd "$(dirname "$0")" && pwd)
 base="$HOME/Library/Application Support/Vissim Mac Community"
 export WINEPREFIX="$base/prefix" WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d'
@@ -83,6 +84,12 @@ if [ -z "$exe" ]; then
 fi
 [ -n "$exe" ] && [ "$(shasum -a 256 < "$exe" | awk '{print $1}')" = "$exe_hash" ] || die '未找到对应的 SP16 主程序，请检查默认安装目录。'
 [ -f "${exe%/*}/uniinstallation.bin" ] || die '请在官方安装器中确认学生版安装选项。'
+if /bin/bash "$scripts/native.sh" "${exe%/*}" community-check; then :; else
+    rc=$?
+    [ "$rc" = 44 ] || die "学生许可检查失败（$rc）。请核对本机 CodeMeter 服务。"
+    ask '本机未列出 Vissim 学生许可。仅在已获授权时继续。将由 macOS CodeMeter 导入官方 SP16 随附的学生许可，许可可能绑定本机。' '确认导入'
+    /bin/bash "$scripts/native.sh" "${exe%/*}" community-import || die '学生许可未能确认。请联系学校或 PTV，不要重置许可。'
+fi
 mkdir -p "$HOME/PTV Vissim 2025 作业"
 drive="$WINEPREFIX/dosdevices/h:"
 if [ ! -e "$drive" ] && [ ! -L "$drive" ]; then ln -s "$HOME/PTV Vissim 2025 作业" "$drive"; fi

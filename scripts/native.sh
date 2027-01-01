@@ -57,21 +57,27 @@ fi
 preflight
 echo "Service verified: $(date +%s)"
 if [ "$mode" = check ]; then exit 0; fi
-[ -f .sp16-ready ] && [ -x wine-install/bin/wine ] && [ -s app/Vissim2025/Exe/VISSIM250.exe ] || exit 22
+case "$mode" in
+    community-check|community-import) directory=$root ;;
+    *)
+        [ -f .sp16-ready ] && [ -x wine-install/bin/wine ] && [ -s app/Vissim2025/Exe/VISSIM250.exe ] || exit 22
+        directory=$root/app/Vissim2025/Exe ;;
+esac
 student() { grep -Fq 'PTV Vissim (Student)' <<<"$1"; }
 listing=$("$cmu" --list-content 2>&1) || exit 43
 if ! student "$listing"; then
-    [ "$mode" = import ] || exit 44
-    file=(app/Vissim2025/Exe/VissimStudent.*)
+    [ "$mode" = import ] || [ "$mode" = community-import ] || exit 44
+    file=("$directory"/VissimStudent.*)
     [ "${#file[@]}" = 1 ] && [ -f "${file[0]}" ] && [ ! -L "${file[0]}" ] || exit 45
     [ "$(shasum -a 256 < "${file[0]}" | awk '{print $1}')" = 99d7025ba0eb3ea511d44ac1cf8fcdd8d90bd07a69c01419b69c824a9a0a3075 ] || exit 45
     preflight
     # Do not log license contents, serial numbers or device identifiers.
-    "$cmu" --import --file "$root/${file[0]}" >/dev/null 2>&1 || exit 46
+    "$cmu" --import --file "${file[0]}" >/dev/null 2>&1 || exit 46
     listing=$("$cmu" --list-content 2>&1) || exit 43
     student "$listing" || exit 46
 fi
 echo 'Student product listed by macOS. Final validity is determined by PTV.'
+case "$mode" in community-check|community-import) exit 0 ;; esac
 export WINEPREFIX="$root/prefix" WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d' MVK_CONFIG_LOG_LEVEL=0
 preflight
 echo "Launching Wine: $(date +%s)"
